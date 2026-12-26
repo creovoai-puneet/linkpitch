@@ -25,7 +25,7 @@
       id: 'c1',
       name: 'Kabir Mehta',
       handle: 'kabirtech',
-      photo: 'assets/creators/kabirtech.jpg?v=4',
+      isSample: true,
       niche: 'Tech & AI',
       city: 'Bengaluru',
       country: 'India',
@@ -45,7 +45,7 @@
       id: 'c2',
       name: 'Elena Rostova',
       handle: 'elenastyles',
-      photo: 'assets/creators/elenastyles.jpg?v=4',
+      isSample: true,
       niche: 'Fashion & Lifestyle',
       city: 'Dubai',
       country: 'UAE',
@@ -65,7 +65,7 @@
       id: 'c3',
       name: 'Simran Kaur',
       handle: 'simranfoodie',
-      photo: 'assets/creators/simranfoodie.jpg?v=4',
+      isSample: true,
       niche: 'Food & Travel',
       city: 'Ludhiana',
       country: 'India',
@@ -85,7 +85,7 @@
       id: 'c4',
       name: 'Devon Brooks',
       handle: 'devonfits',
-      photo: 'assets/creators/devonfits.jpg?v=4',
+      isSample: true,
       niche: 'Fitness & Health',
       city: 'London',
       country: 'UK',
@@ -105,7 +105,7 @@
       id: 'c5',
       name: 'Ananya Verma',
       handle: 'ananyaglow',
-      photo: 'assets/creators/ananyaglow.jpg?v=4',
+      isSample: true,
       niche: 'Beauty & Makeup',
       city: 'Mumbai',
       country: 'India',
@@ -125,7 +125,7 @@
       id: 'c6',
       name: 'Rohan Kulkarni',
       handle: 'rohanmoney',
-      photo: 'assets/creators/rohanmoney.jpg?v=4',
+      isSample: true,
       niche: 'Finance & Business',
       city: 'Pune',
       country: 'India',
@@ -145,7 +145,7 @@
       id: 'c7',
       name: 'Arjun Gill',
       handle: 'arjuncomedy',
-      photo: 'assets/creators/arjuncomedy.jpg?v=4',
+      isSample: true,
       niche: 'Comedy & Entertainment',
       city: 'Toronto',
       country: 'Canada',
@@ -165,7 +165,7 @@
       id: 'c8',
       name: 'Nikhil Rao',
       handle: 'nikhilplays',
-      photo: 'assets/creators/nikhilplays.jpg?v=4',
+      isSample: true,
       niche: 'Gaming',
       city: 'Hyderabad',
       country: 'India',
@@ -213,6 +213,47 @@
     },
   ];
 
+  const CFG = window.LINKPITCH_CONFIG || {};
+  const SUPABASE_URL = (CFG.SUPABASE_URL || '').replace(/\/+$/, '');
+  const SUPABASE_KEY = CFG.SUPABASE_ANON_KEY || '';
+  const AVATAR_BUCKET = CFG.SUPABASE_AVATAR_BUCKET || 'creator-avatars';
+  const CLOUD_ENABLED = Boolean(SUPABASE_URL && SUPABASE_KEY);
+
+  async function sbFetch(path, options = {}) {
+    if (!CLOUD_ENABLED) return null;
+    const headers = {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${SUPABASE_KEY}`,
+      ...(options.headers || {}),
+    };
+    const res = await fetch(`${SUPABASE_URL}${path}`, { ...options, headers });
+    if (!res.ok) throw new Error(`Supabase ${res.status}`);
+    const text = await res.text();
+    return text ? JSON.parse(text) : null;
+  }
+
+  async function uploadAvatarToCloud(file, handle) {
+    if (!CLOUD_ENABLED || !file) return '';
+    try {
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const path = `${handle}-${Date.now()}.${ext || 'jpg'}`;
+      const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${AVATAR_BUCKET}/${path}`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`,
+          'Content-Type': file.type || 'image/jpeg',
+          'x-upsert': 'true',
+        },
+        body: file,
+      });
+      if (!res.ok) return '';
+      return `${SUPABASE_URL}/storage/v1/object/public/${AVATAR_BUCKET}/${path}`;
+    } catch {
+      return '';
+    }
+  }
+
   let state = loadState();
   let currency = state.currency || 'INR';
   let activeTab = 'discover';
@@ -221,6 +262,7 @@
   let verifiedOnly = false;
   let searchQuery = '';
   let builderPhoto = '';
+  let builderPhotoFile = null;
   let activeModalCreator = null;
   let deferredInstallPrompt = null;
   let toastTimer = null;
@@ -233,10 +275,15 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed.creators) && parsed.creators.length) {
-          const seedMap = Object.fromEntries(SEED_CREATORS.map((s) => [s.id, s]));
-          parsed.creators = parsed.creators.map((c) => (
-            seedMap[c.id] && !c.photo ? { ...c, photo: seedMap[c.id].photo } : c
-          ));
+          // Strip removed AI portrait paths so clean monogram initials render cleanly
+          parsed.creators = parsed.creators.map((c) => {
+            const copy = { ...c };
+            if (typeof copy.photo === 'string' && copy.photo.includes('assets/creators/')) {
+              delete copy.photo;
+            }
+            if (/^c[1-8]$/.test(copy.id)) copy.isSample = true;
+            return copy;
+          });
           return parsed;
         }
       }
@@ -279,15 +326,17 @@
     return plan === 'featured' ? 3 : plan === 'pro' ? 2 : 1;
   }
 
-  function badgesHtml(plan) {
-    if (plan === 'featured') return '<span class="badge badge-feat">Featured</span><span class="badge badge-pro">Pro</span>';
-    if (plan === 'pro') return '<span class="badge badge-pro">Pro ✓</span>';
-    return '';
+  function badgesHtml(plan, isSample = false) {
+    let out = '';
+    if (plan === 'featured') out += '<span class="badge badge-feat">Featured</span><span class="badge badge-pro">Pro</span>';
+    else if (plan === 'pro') out += '<span class="badge badge-pro">Pro ✓</span>';
+    if (isSample) out += '<span class="badge badge-sample">Sample</span>';
+    return out;
   }
 
   function avatarHtml(c, cls = 'avatar') {
-    if (c.photo) return `<img src="${c.photo}" alt="${esc(c.name)}" class="${cls}" />`;
-    return `<div class="${cls}" style="background:linear-gradient(135deg,${c.gradA || '#0f766e'},${c.gradB || '#065f46'})">${esc(initials(c.name))}</div>`;
+    if (c.photo) return `<img src="${esc(c.photo)}" alt="${esc(c.name)}" class="${cls}" />`;
+    return `<div class="${cls}" style="background:linear-gradient(135deg,${esc(c.gradA || '#0f766e')},${esc(c.gradB || '#065f46')})">${esc(initials(c.name))}</div>`;
   }
 
   function buildMediaKitHtml(c) {
@@ -298,7 +347,7 @@
       ${avatarHtml(c, 'kit-avatar')}
       <div style="font-size:19px;font-weight:800;margin-top:4px">${esc(c.name)}</div>
       <div style="font-size:12px;opacity:0.8">@${esc(c.handle)} · ${esc(c.city)}, ${esc(c.country)}</div>
-      <div style="display:flex;gap:6px;margin-top:2px">${badgesHtml(c.plan)}<span class="badge" style="background:rgb(255 255 255 / 0.16);color:#fff">${esc(c.niche)}</span></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:2px">${badgesHtml(c.plan, c.isSample)}<span class="badge" style="background:rgb(255 255 255 / 0.16);color:#fff">${esc(c.niche)}</span></div>
     </div>
     <div class="kit-body">
       <p class="muted small" style="text-align:center">${esc(c.bio)}</p>
@@ -417,7 +466,7 @@
           <div style="min-width:0;flex:1">
             <div class="creator-name">${esc(c.name)}</div>
             <div class="creator-handle">@${esc(c.handle)} · ${esc(c.city)}</div>
-            <div class="creator-badges">${badgesHtml(c.plan)}</div>
+            <div class="creator-badges">${badgesHtml(c.plan, c.isSample)}</div>
           </div>
         </div>
         <div class="creator-bio">${esc(c.bio)}</div>
@@ -528,13 +577,14 @@
 
   $('b-photo').addEventListener('change', (e) => {
     const f = e.target.files?.[0];
+    builderPhotoFile = f || null;
     if (!f) { builderPhoto = ''; refreshLivePreview(); return; }
     const rd = new FileReader();
     rd.onload = (ev) => { builderPhoto = String(ev.target?.result || ''); refreshLivePreview(); };
     rd.readAsDataURL(f);
   });
 
-  $('builder-form').addEventListener('submit', (e) => {
+  $('builder-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const handle = $('b-handle').value.trim().replace(/^@/, '').replace(/[^a-zA-Z0-9._-]/g, '').toLowerCase();
     if (!handle) { toast('Enter a valid @handle.'); return; }
@@ -542,10 +592,65 @@
     const colors = [['#059669', '#0f172a'], ['#0f766e', '#115e59'], ['#b45309', '#92400e'], ['#1d4ed8', '#1e3a8a']];
     const pick = colors[state.creators.length % colors.length];
     const existingIdx = state.creators.findIndex((c) => c.handle.toLowerCase() === handle);
+    let finalPhoto = builderPhoto;
+
+    const submitBtn = e.target.querySelector('button[type="submit"]');
+    const origBtnText = submitBtn ? submitBtn.textContent : '';
+    if (CLOUD_ENABLED && submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Publishing to Cloud...';
+    }
+
+    let syncedToCloud = false;
+    if (CLOUD_ENABLED) {
+      try {
+        if (builderPhotoFile) {
+          const uploadedUrl = await uploadAvatarToCloud(builderPhotoFile, handle);
+          if (uploadedUrl) finalPhoto = uploadedUrl;
+        }
+        const inserted = await sbFetch('/rest/v1/creators', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Prefer: 'return=representation',
+          },
+          body: JSON.stringify({
+            name: $('b-name').value.trim(),
+            handle,
+            photo_url: finalPhoto.startsWith('http') ? finalPhoto : '',
+            niche: $('b-niche').value,
+            city: $('b-city').value.trim(),
+            country: $('b-country').value.trim(),
+            bio: $('b-bio').value.trim(),
+            followers: $('b-followers').value.trim(),
+            eng: $('b-eng').value.trim(),
+            rate: $('b-rate').value.trim(),
+            story: $('b-story').value.trim(),
+            yt: $('b-yt').value.trim(),
+            ig: $('b-ig').value.trim(),
+            contact: $('b-contact').value.trim(),
+            plan,
+            grad_a: pick[0],
+            grad_b: pick[1],
+          }),
+        });
+        if (Array.isArray(inserted) && inserted[0]) syncedToCloud = true;
+      } catch (err) {
+        if (String(err?.message || '').includes('409')) {
+          if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = origBtnText; }
+          toast(`@${handle} is already published! Choose a unique handle.`);
+          return;
+        }
+      }
+    }
+
+    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = origBtnText; }
+
     const creatorObj = {
       id: existingIdx >= 0 ? state.creators[existingIdx].id : `u_${Date.now()}`,
       name: $('b-name').value.trim(),
       handle,
+      isSample: false,
       niche: $('b-niche').value,
       city: $('b-city').value.trim(),
       country: $('b-country').value.trim(),
@@ -557,17 +662,18 @@
       yt: $('b-yt').value.trim(),
       ig: $('b-ig').value.trim(),
       contact: $('b-contact').value.trim(),
-      photo: builderPhoto,
+      photo: finalPhoto,
       plan,
       gradA: pick[0],
       gradB: pick[1],
     };
     if (existingIdx >= 0) state.creators[existingIdx] = creatorObj;
     else state.creators.unshift(creatorObj);
+    builderPhotoFile = null;
     saveState();
     renderDiscover();
     openKitModal(creatorObj.id);
-    toast(`Published @${handle}! Shareable link ready.`);
+    toast(syncedToCloud ? `Published @${handle} live worldwide!` : `Published @${handle}! Shareable link ready.`);
   });
 
   // Campaigns
@@ -575,7 +681,7 @@
   $('btn-cancel-camp').addEventListener('click', () => { $('campaign-form').hidden = true; });
   $('campaign-form').addEventListener('submit', (e) => {
     e.preventDefault();
-    state.campaigns.unshift({
+    const camp = {
       id: `cp_${Date.now()}`,
       brand: $('c-brand').value.trim(),
       budget: $('c-budget').value.trim(),
@@ -583,7 +689,21 @@
       loc: $('c-loc').value.trim(),
       brief: $('c-brief').value.trim(),
       applied: false,
-    });
+    };
+    state.campaigns.unshift(camp);
+    if (CLOUD_ENABLED) {
+      sbFetch('/rest/v1/campaigns', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          brand: camp.brand,
+          budget: camp.budget,
+          niche: camp.niche,
+          loc: camp.loc,
+          brief: camp.brief,
+        }),
+      }).catch(() => {});
+    }
     saveState();
     e.target.reset();
     $('campaign-form').hidden = true;
@@ -593,7 +713,7 @@
   });
 
   // Payment Checkout Modal (UPI/GPay + Razorpay Hook + Global Card Preview)
-  const MERCHANT_UPI = 'takkar.puneet123-2@okicici';
+  const MERCHANT_UPI = CFG.MERCHANT_UPI || 'takkar.puneet123-2@okicici';
   let activePayPlan = 'pro';
 
   function openPayModal(plan) {
@@ -628,13 +748,26 @@
 
   function recordPaymentAndSelectPlan(method, ref) {
     if (!Array.isArray(state.payments)) state.payments = [];
-    state.payments.push({
+    const payment = {
       plan: activePayPlan,
       amount: PRICING.INR[activePayPlan],
       method,
       ref,
       at: new Date().toISOString(),
-    });
+    };
+    state.payments.push(payment);
+    if (CLOUD_ENABLED) {
+      sbFetch('/rest/v1/payments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          plan: payment.plan,
+          amount: payment.amount,
+          method: payment.method,
+          ref: payment.ref,
+        }),
+      }).catch(() => {});
+    }
     saveState();
     const r = document.querySelector(`input[name="bplan"][value="${activePayPlan}"]`);
     if (r) r.checked = true;
@@ -718,14 +851,28 @@
   $('book-form').addEventListener('submit', (e) => {
     e.preventDefault();
     if (!activeModalCreator) return;
-    state.bookings.push({
+    const booking = {
       creator: activeModalCreator.handle,
       brand: $('bk-brand').value.trim(),
       budget: $('bk-budget').value.trim(),
       contact: $('bk-contact').value.trim(),
       msg: $('bk-msg').value.trim(),
       at: new Date().toISOString(),
-    });
+    };
+    state.bookings.push(booking);
+    if (CLOUD_ENABLED) {
+      sbFetch('/rest/v1/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          creator_handle: booking.creator,
+          brand: booking.brand,
+          budget: booking.budget,
+          contact: booking.contact,
+          msg: booking.msg,
+        }),
+      }).catch(() => {});
+    }
     saveState();
     e.target.reset();
     toast(`Collab request sent for @${activeModalCreator.handle}!`);
@@ -781,12 +928,24 @@
   $('review-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
     if (!Array.isArray(state.reviews)) state.reviews = [];
-    state.reviews.push({
+    const rv = {
       name: $('rv-name').value.trim(),
       text: $('rv-text').value.trim(),
       stars: pickedStars,
       at: new Date().toISOString(),
-    });
+    };
+    state.reviews.push(rv);
+    if (CLOUD_ENABLED) {
+      sbFetch('/rest/v1/reviews', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: rv.name,
+          text: rv.text,
+          stars: rv.stars,
+        }),
+      }).catch(() => {});
+    }
     saveState();
     e.target.reset();
     pickedStars = 5;
@@ -794,6 +953,74 @@
     renderReviews();
     toast('Thank you for your genuine review!');
   });
+
+  async function syncFromCloud() {
+    const modeNote = $('results-mode-note');
+    if (!CLOUD_ENABLED) {
+      if (modeNote) modeNote.textContent = 'Sample showcase profiles · Add yours free!';
+      return;
+    }
+    try {
+      const [cloudCreators, cloudCampaigns, cloudReviews] = await Promise.all([
+        sbFetch('/rest/v1/creators?order=created_at.desc'),
+        sbFetch('/rest/v1/campaigns?order=created_at.desc'),
+        sbFetch('/rest/v1/reviews?order=created_at.desc'),
+      ]);
+      if (Array.isArray(cloudCreators) && cloudCreators.length) {
+        state.creators = cloudCreators.map((c) => ({
+          id: c.id,
+          name: c.name,
+          handle: c.handle,
+          photo: c.photo_url || '',
+          isSample: false,
+          niche: c.niche,
+          city: c.city,
+          country: c.country,
+          bio: c.bio,
+          followers: c.followers,
+          eng: c.eng,
+          rate: c.rate,
+          story: c.story || '',
+          yt: c.yt || '',
+          ig: c.ig || '',
+          contact: c.contact,
+          plan: c.plan || 'free',
+          gradA: c.grad_a || '#059669',
+          gradB: c.grad_b || '#0f172a',
+        }));
+        if (modeNote) modeNote.textContent = 'Live global creators · Add yours free!';
+      } else if (modeNote) {
+        modeNote.textContent = 'Cloud live · Sample profiles until first creator joins';
+      }
+      if (Array.isArray(cloudCampaigns) && cloudCampaigns.length) {
+        state.campaigns = cloudCampaigns.map((cp) => ({
+          id: cp.id,
+          brand: cp.brand,
+          budget: cp.budget,
+          niche: cp.niche,
+          loc: cp.loc,
+          brief: cp.brief,
+          applied: false,
+        }));
+      }
+      if (Array.isArray(cloudReviews) && cloudReviews.length) {
+        state.reviews = cloudReviews.slice().reverse().map((r) => ({
+          name: r.name,
+          text: r.text,
+          stars: Math.max(1, Math.min(5, Number(r.stars) || 5)),
+          at: r.created_at,
+        }));
+      }
+      renderDiscover();
+      renderCampaigns();
+      renderReviews();
+      if (location.hash.startsWith('#@')) {
+        openKitModal(location.hash.slice(2));
+      }
+    } catch {
+      if (modeNote) modeNote.textContent = 'Sample showcase profiles · Add yours free!';
+    }
+  }
 
   // Initial render + deep link support (#@handle)
   renderNiches();
@@ -803,6 +1030,7 @@
   refreshLivePreview();
   renderStarPicker();
   renderReviews();
+  syncFromCloud();
   if (location.hash.startsWith('#@')) {
     openKitModal(location.hash.slice(2));
   }
