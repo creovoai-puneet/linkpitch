@@ -36,7 +36,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 
   <!-- Structured Data for Google Search -->
   <script type="application/ld+json">
@@ -267,7 +267,7 @@
 
           <div class="form-grid-2">
             <label class="field"><span>Instagram / Social URL</span><input id="b-ig" class="input" placeholder="https://instagram.com/..." value="https://instagram.com/" /></label>
-            <label class="field"><span>Collab Email / WhatsApp *</span><input id="b-contact" required maxlength="60" class="input" placeholder="you@email.com or +91..." value="collab@riyamalhotra.in" /></label>
+            <label class="field"><span>Collab Contact (Email / WhatsApp / UPI / PayPal) *</span><input id="b-contact" required maxlength="80" class="input" placeholder="you@email.com, +91..., UPI or paypal.me/..." value="collab@riyamalhotra.in" /></label>
           </div>
 
           <label class="field">
@@ -462,47 +462,47 @@
         </div>
 
         <div class="pay-tabs" role="tablist">
-          <button type="button" class="pay-tab is-active" data-pay-tab="upi">GPay / UPI</button>
-          <button type="button" class="pay-tab" data-pay-tab="razorpay">Razorpay</button>
-          <button type="button" class="pay-tab" data-pay-tab="global">Global Card</button>
+          <button type="button" class="pay-tab is-active" data-pay-tab="upi">India (UPI / ₹)</button>
+          <button type="button" class="pay-tab" data-pay-tab="global">Worldwide (Card / $)</button>
         </div>
 
-        <!-- UPI / GPay Panel -->
+        <!-- India: Direct UPI / GPay + Optional Razorpay Payment Link -->
         <div id="pay-panel-upi" class="pay-panel">
-          <div class="muted small">Direct UPI (India — GPay, PhonePe, Paytm):</div>
+          <div class="muted small">Direct UPI (India — GPay, PhonePe, Paytm, 0% fee):</div>
           <div class="upi-box">
             <span class="strong" id="pm-upi-id">takkar.puneet123-2@okicici</span>
             <button type="button" id="pm-copy-upi" class="btn btn-outline btn-sm">Copy</button>
           </div>
           <a id="pm-upi-launch" href="#" class="btn btn-emerald btn-block">Pay via GPay / UPI App</a>
+          <a id="pm-rzp-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-dark btn-block" hidden>Pay via Razorpay (Cards / UPI)</a>
           <label class="field">
-            <span>Enter 12-digit UPI UTR / Ref ID (after payment)</span>
-            <input id="pm-utr" maxlength="20" class="input" placeholder="e.g. 436123456789" />
+            <span>Enter 12-digit UPI UTR / Razorpay Ref ID (after payment)</span>
+            <input id="pm-utr" maxlength="32" class="input" placeholder="e.g. 436123456789" />
           </label>
           <button type="button" id="pm-confirm-upi" class="btn btn-primary btn-block">Submit Payment Ref &amp; Activate</button>
         </div>
 
-        <!-- Razorpay Panel -->
-        <div id="pay-panel-razorpay" class="pay-panel" hidden>
-          <div class="muted small">Connect your live Razorpay backend (<code>RAZORPAY_KEY_ID</code> &amp; secret on server) for instant auto-verification. Enter only a public <code>rzp_live_...</code> key below for preview:</div>
-          <input id="pm-rzp-key" class="input" placeholder="rzp_live_xxxxxxxxxxxx (Public Key ID)" />
-          <button type="button" id="pm-rzp-btn" class="btn btn-dark btn-block">Launch Razorpay Checkout</button>
-        </div>
-
-        <!-- Global Card Panel -->
+        <!-- Worldwide: Global Card Checkout (Lemon Squeezy / Paddle / Gumroad / Dodo) + PayPal.me -->
         <div id="pay-panel-global" class="pay-panel" hidden>
-          <div class="muted small">International Cards / Apple Pay / Google Pay (USD) — connect Stripe or Razorpay International KYC to accept automatic global card payments.</div>
-          <button type="button" id="pm-global-btn" class="btn btn-outline btn-block">Activate Demo Preview ($3 / $9)</button>
+          <div id="pm-global-status" class="muted small">Pay securely worldwide (Visa, Mastercard, Apple Pay, Google Pay, or PayPal).</div>
+          <a id="pm-global-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-emerald btn-block" hidden>Pay Worldwide (Card / Apple Pay)</a>
+          <a id="pm-paypal-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-dark btn-block" hidden>Pay via PayPal</a>
+          <label class="field">
+            <span>Enter Order / PayPal Transaction ID (after payment)</span>
+            <input id="pm-global-ref" maxlength="40" class="input" placeholder="e.g. LS-123456 or PayPal Txn ID" />
+          </label>
+          <button type="button" id="pm-confirm-global" class="btn btn-primary btn-block">Submit Global Ref &amp; Activate</button>
+          <button type="button" id="pm-global-btn" class="btn btn-outline btn-block btn-sm">Preview Plan (Demo)</button>
         </div>
 
-        <p class="muted small" style="margin:2px 0 0;font-size:11px">Note: UPI/Razorpay checkout is active for web upgrades. On Google Play Store releases, digital upgrades must use Google Play Billing or enrolled User Choice Billing.</p>
+        <p class="muted small" style="margin:2px 0 0;font-size:11px">Web upgrades support India UPI/Razorpay and Worldwide Card/PayPal. On Google Play Store releases, digital upgrades must use Google Play Billing or enrolled User Choice Billing.</p>
       </div>
     </div>
   </div>
 
   <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
 
-  <script src="supabase-config.js?v=7"></script>
-  <script src="app.js?v=7"></script>
+  <script src="supabase-config.js?v=8"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>

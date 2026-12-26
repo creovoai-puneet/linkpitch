@@ -20,6 +20,17 @@ window.LINKPITCH_CONFIG = {
   // Automatic failover order (tries next provider if one is unconfigured, full, or down)
   STORAGE_ORDER: ['supabase', 'cloudinary', 'imgbb'],
 
-  // Direct Merchant UPI (India)
+  // Direct Merchant UPI (India — LIVE, 0% fee)
   MERCHANT_UPI: 'takkar.puneet123-2@okicici',
+
+  // India Auto-Checkout (Razorpay Payment Links — create ₹99 & ₹299 links in Razorpay Dashboard)
+  RAZORPAY_LINK_PRO: '',
+  RAZORPAY_LINK_FEATURED: '',
+
+  // Worldwide Auto-Checkout (Lemon Squeezy / Dodo Payments / Gumroad / Paddle — Visa/Mastercard/Apple Pay)
+  GLOBAL_CHECKOUT_PRO: '',
+  GLOBAL_CHECKOUT_FEATURED: '',
+
+  // Worldwide PayPal.me handle (without https://paypal.me/ — e.g. 'puneettakkar')
+  PAYPAL_ME_HANDLE: '',
 };

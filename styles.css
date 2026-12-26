@@ -505,7 +505,7 @@ h2 { margin: 0; font-size: 21px; letter-spacing: -0.02em; }
   border: 1px solid var(--border);
 }
 .pay-amount { font-size: 22px; font-weight: 800; color: var(--emerald); font-variant-numeric: tabular-nums; }
-.pay-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pay-tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
 .pay-tab {
   border: 1px solid var(--border);
   background: var(--bg);

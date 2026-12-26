@@ -806,14 +806,24 @@
     toast('Brand campaign published!');
   });
 
-  // Payment Checkout Modal (UPI/GPay + Razorpay Hook + Global Card Preview)
+  // Payment Checkout Modal (India: UPI + Razorpay Link | Worldwide: Card/MoR + PayPal.me)
   const MERCHANT_UPI = CFG.MERCHANT_UPI || 'takkar.puneet123-2@okicici';
+  const RAZORPAY_LINKS = {
+    pro: (CFG.RAZORPAY_LINK_PRO || '').trim(),
+    featured: (CFG.RAZORPAY_LINK_FEATURED || '').trim(),
+  };
+  const GLOBAL_LINKS = {
+    pro: (CFG.GLOBAL_CHECKOUT_PRO || '').trim(),
+    featured: (CFG.GLOBAL_CHECKOUT_FEATURED || '').trim(),
+  };
+  const PAYPAL_ME_HANDLE = (CFG.PAYPAL_ME_HANDLE || '').trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?paypal\.me\//i, '').replace(/\/+$/, '');
   let activePayPlan = 'pro';
 
   function openPayModal(plan) {
     activePayPlan = plan;
     const p = PRICING[currency];
     const inrAmt = PRICING.INR[plan];
+    const usdAmt = PRICING.USD[plan];
     const displayAmt = `${p.symbol}${p[plan]}`;
     const label = plan === 'featured' ? 'Featured Spotlight' : 'Creator Pro';
     const desc = plan === 'featured'
@@ -826,8 +836,57 @@
     $('pm-upi-id').textContent = MERCHANT_UPI;
     $('pm-upi-launch').href = `upi://pay?pa=${encodeURIComponent(MERCHANT_UPI)}&pn=${encodeURIComponent('LinkPitch')}&am=${inrAmt}&cu=INR&tn=${encodeURIComponent(`LinkPitch ${label}`)}`;
     $('pm-upi-launch').textContent = `Pay ₹${inrAmt} via GPay / UPI App`;
-    $('pm-global-btn').textContent = `Activate Demo Preview ($${PRICING.USD[plan]}/mo)`;
+
+    // India Razorpay Payment Link (auto-shown once configured)
+    const rzpBtn = $('pm-rzp-link');
+    if (rzpBtn) {
+      if (RAZORPAY_LINKS[plan]) {
+        rzpBtn.href = RAZORPAY_LINKS[plan];
+        rzpBtn.textContent = `Pay ₹${inrAmt} via Razorpay (Cards / UPI)`;
+        rzpBtn.hidden = false;
+      } else {
+        rzpBtn.hidden = true;
+      }
+    }
+
+    // Worldwide Card / Apple Pay / MoR Checkout Link (auto-shown once configured)
+    const gLinkBtn = $('pm-global-link');
+    if (gLinkBtn) {
+      if (GLOBAL_LINKS[plan]) {
+        gLinkBtn.href = GLOBAL_LINKS[plan];
+        gLinkBtn.textContent = `Pay $${usdAmt} Worldwide (Card / Apple Pay)`;
+        gLinkBtn.hidden = false;
+      } else {
+        gLinkBtn.hidden = true;
+      }
+    }
+
+    // Worldwide PayPal.me Link (auto-shown once configured)
+    const ppBtn = $('pm-paypal-link');
+    if (ppBtn) {
+      if (PAYPAL_ME_HANDLE) {
+        ppBtn.href = `https://paypal.me/${encodeURIComponent(PAYPAL_ME_HANDLE)}/${usdAmt}USD`;
+        ppBtn.textContent = `Pay $${usdAmt} via PayPal`;
+        ppBtn.hidden = false;
+      } else {
+        ppBtn.hidden = true;
+      }
+    }
+
+    const hasGlobalLive = Boolean(GLOBAL_LINKS[plan] || PAYPAL_ME_HANDLE);
+    const gStatus = $('pm-global-status');
+    if (gStatus) {
+      gStatus.textContent = hasGlobalLive
+        ? `Pay $${usdAmt}/mo securely from any country, then submit your Order / Txn ID below to log it for verification.`
+        : 'Global card checkout link (Lemon Squeezy / Paddle / PayPal.me) is not connected yet. You can preview the Pro features below or switch to India (UPI / ₹).';
+    }
+
+    $('pm-global-btn').textContent = `Preview ${label} ($${usdAmt}/mo — Demo)`;
     $('pm-utr').value = '';
+    if ($('pm-global-ref')) $('pm-global-ref').value = '';
+
+    // Auto-select India or Worldwide tab based on active currency
+    switchPayTab(currency === 'USD' ? 'global' : 'upi');
     $('pay-modal').hidden = false;
   }
 
@@ -835,16 +894,17 @@
     document.querySelectorAll('.pay-tab').forEach((b) => {
       b.classList.toggle('is-active', b.dataset.payTab === tab);
     });
-    ['upi', 'razorpay', 'global'].forEach((k) => {
-      $(`pay-panel-${k}`).hidden = k !== tab;
+    ['upi', 'global'].forEach((k) => {
+      const panel = $(`pay-panel-${k}`);
+      if (panel) panel.hidden = k !== tab;
     });
   }
 
-  function recordPaymentAndSelectPlan(method, ref) {
+  function recordPaymentAndSelectPlan(method, ref, amtOverride) {
     if (!Array.isArray(state.payments)) state.payments = [];
     const payment = {
       plan: activePayPlan,
-      amount: PRICING.INR[activePayPlan],
+      amount: typeof amtOverride === 'number' ? amtOverride : PRICING.INR[activePayPlan],
       method,
       ref,
       at: new Date().toISOString(),
@@ -867,7 +927,9 @@
     if (r) r.checked = true;
     $('pay-modal').hidden = true;
     switchTab('builder');
-    toast(`${activePayPlan === 'featured' ? 'Featured' : 'Pro'} plan selected (${method})! Publish your Media Kit now.`);
+    toast(method === 'DemoPreview'
+      ? `${activePayPlan === 'featured' ? 'Featured' : 'Pro'} preview selected! Connect live checkout for paid orders.`
+      : `Payment ref saved (${method})! Publish your Media Kit while we verify.`);
   }
 
   document.querySelectorAll('.pay-tab').forEach((b) => {
@@ -883,21 +945,21 @@
   $('pm-confirm-upi')?.addEventListener('click', () => {
     const utr = $('pm-utr').value.trim();
     if (utr.length < 6) {
-      toast('Enter your UPI UTR / Ref ID (or use Demo Preview).');
+      toast('Enter your 12-digit UPI UTR / Razorpay Ref ID.');
       return;
     }
-    recordPaymentAndSelectPlan('UPI', utr);
+    recordPaymentAndSelectPlan('UPI-INR', utr, PRICING.INR[activePayPlan]);
   });
-  $('pm-rzp-btn')?.addEventListener('click', () => {
-    const key = $('pm-rzp-key').value.trim();
-    if (!key.startsWith('rzp_live_')) {
-      toast('Enter a valid live public key (rzp_live_...) or pay via UPI.');
+  $('pm-confirm-global')?.addEventListener('click', () => {
+    const ref = $('pm-global-ref')?.value.trim() || '';
+    if (ref.length < 6) {
+      toast('Enter your PayPal / Order Transaction ID.');
       return;
     }
-    recordPaymentAndSelectPlan('Razorpay', key.slice(0, 14) + '...');
+    recordPaymentAndSelectPlan('Global-USD', ref, PRICING.USD[activePayPlan]);
   });
   $('pm-global-btn')?.addEventListener('click', () => {
-    recordPaymentAndSelectPlan('DemoPreview', 'PREVIEW');
+    recordPaymentAndSelectPlan('DemoPreview', 'PREVIEW', 0);
   });
 
   // Pricing CTAs
