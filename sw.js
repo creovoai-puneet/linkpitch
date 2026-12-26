@@ -1,9 +1,9 @@
-const CACHE = 'linkpitch-v3';
+const CACHE = 'linkpitch-v4';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=3',
-  './app.js?v=3',
+  './styles.css?v=4',
+  './app.js?v=4',
   './privacy.html',
   './manifest.webmanifest',
   './assets/icon-192.png',

@@ -25,6 +25,7 @@
       id: 'c1',
       name: 'Kabir Mehta',
       handle: 'kabirtech',
+      photo: 'assets/creators/kabirtech.jpg?v=4',
       niche: 'Tech & AI',
       city: 'Bengaluru',
       country: 'India',
@@ -44,6 +45,7 @@
       id: 'c2',
       name: 'Elena Rostova',
       handle: 'elenastyles',
+      photo: 'assets/creators/elenastyles.jpg?v=4',
       niche: 'Fashion & Lifestyle',
       city: 'Dubai',
       country: 'UAE',
@@ -63,6 +65,7 @@
       id: 'c3',
       name: 'Simran Kaur',
       handle: 'simranfoodie',
+      photo: 'assets/creators/simranfoodie.jpg?v=4',
       niche: 'Food & Travel',
       city: 'Ludhiana',
       country: 'India',
@@ -82,6 +85,7 @@
       id: 'c4',
       name: 'Devon Brooks',
       handle: 'devonfits',
+      photo: 'assets/creators/devonfits.jpg?v=4',
       niche: 'Fitness & Health',
       city: 'London',
       country: 'UK',
@@ -101,6 +105,7 @@
       id: 'c5',
       name: 'Ananya Verma',
       handle: 'ananyaglow',
+      photo: 'assets/creators/ananyaglow.jpg?v=4',
       niche: 'Beauty & Makeup',
       city: 'Mumbai',
       country: 'India',
@@ -120,6 +125,7 @@
       id: 'c6',
       name: 'Rohan Kulkarni',
       handle: 'rohanmoney',
+      photo: 'assets/creators/rohanmoney.jpg?v=4',
       niche: 'Finance & Business',
       city: 'Pune',
       country: 'India',
@@ -139,6 +145,7 @@
       id: 'c7',
       name: 'Arjun Gill',
       handle: 'arjuncomedy',
+      photo: 'assets/creators/arjuncomedy.jpg?v=4',
       niche: 'Comedy & Entertainment',
       city: 'Toronto',
       country: 'Canada',
@@ -158,6 +165,7 @@
       id: 'c8',
       name: 'Nikhil Rao',
       handle: 'nikhilplays',
+      photo: 'assets/creators/nikhilplays.jpg?v=4',
       niche: 'Gaming',
       city: 'Hyderabad',
       country: 'India',
@@ -224,13 +232,20 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.creators) && parsed.creators.length) return parsed;
+        if (Array.isArray(parsed.creators) && parsed.creators.length) {
+          const seedMap = Object.fromEntries(SEED_CREATORS.map((s) => [s.id, s]));
+          parsed.creators = parsed.creators.map((c) => (
+            seedMap[c.id] && !c.photo ? { ...c, photo: seedMap[c.id].photo } : c
+          ));
+          return parsed;
+        }
       }
     } catch { /* ignore */ }
     return {
       creators: SEED_CREATORS.slice(),
       campaigns: SEED_CAMPAIGNS.slice(),
       bookings: [],
+      payments: [],
       currency: 'INR',
     };
   }
@@ -577,11 +592,97 @@
     toast('Brand campaign published!');
   });
 
+  // Payment Checkout Modal (UPI/GPay + Razorpay Hook + Global Card Preview)
+  const MERCHANT_UPI = 'takkar.puneet123-2@okicici';
+  let activePayPlan = 'pro';
+
+  function openPayModal(plan) {
+    activePayPlan = plan;
+    const p = PRICING[currency];
+    const inrAmt = PRICING.INR[plan];
+    const displayAmt = `${p.symbol}${p[plan]}`;
+    const label = plan === 'featured' ? 'Featured Spotlight' : 'Creator Pro';
+    const desc = plan === 'featured'
+      ? 'Pro badge + #1 global pin + featured highlight'
+      : 'Verified Pro badge + remove LinkPitch branding';
+
+    $('pm-plan-name').textContent = label;
+    $('pm-plan-desc').textContent = desc;
+    $('pm-amount').textContent = displayAmt;
+    $('pm-upi-id').textContent = MERCHANT_UPI;
+    $('pm-upi-launch').href = `upi://pay?pa=${encodeURIComponent(MERCHANT_UPI)}&pn=${encodeURIComponent('LinkPitch')}&am=${inrAmt}&cu=INR&tn=${encodeURIComponent(`LinkPitch ${label}`)}`;
+    $('pm-upi-launch').textContent = `Pay ₹${inrAmt} via GPay / UPI App`;
+    $('pm-global-btn').textContent = `Activate Demo Preview ($${PRICING.USD[plan]}/mo)`;
+    $('pm-utr').value = '';
+    $('pay-modal').hidden = false;
+  }
+
+  function switchPayTab(tab) {
+    document.querySelectorAll('.pay-tab').forEach((b) => {
+      b.classList.toggle('is-active', b.dataset.payTab === tab);
+    });
+    ['upi', 'razorpay', 'global'].forEach((k) => {
+      $(`pay-panel-${k}`).hidden = k !== tab;
+    });
+  }
+
+  function recordPaymentAndSelectPlan(method, ref) {
+    if (!Array.isArray(state.payments)) state.payments = [];
+    state.payments.push({
+      plan: activePayPlan,
+      amount: PRICING.INR[activePayPlan],
+      method,
+      ref,
+      at: new Date().toISOString(),
+    });
+    saveState();
+    const r = document.querySelector(`input[name="bplan"][value="${activePayPlan}"]`);
+    if (r) r.checked = true;
+    $('pay-modal').hidden = true;
+    switchTab('builder');
+    toast(`${activePayPlan === 'featured' ? 'Featured' : 'Pro'} plan selected (${method})! Publish your Media Kit now.`);
+  }
+
+  document.querySelectorAll('.pay-tab').forEach((b) => {
+    b.addEventListener('click', () => switchPayTab(b.dataset.payTab));
+  });
+  $('pm-close')?.addEventListener('click', () => { $('pay-modal').hidden = true; });
+  $('pay-modal')?.addEventListener('click', (e) => {
+    if (e.target.id === 'pay-modal') $('pay-modal').hidden = true;
+  });
+  $('pm-copy-upi')?.addEventListener('click', () => {
+    navigator.clipboard?.writeText(MERCHANT_UPI).then(() => toast(`Copied ${MERCHANT_UPI}`)).catch(() => toast(MERCHANT_UPI));
+  });
+  $('pm-confirm-upi')?.addEventListener('click', () => {
+    const utr = $('pm-utr').value.trim();
+    if (utr.length < 6) {
+      toast('Enter your UPI UTR / Ref ID (or use Demo Preview).');
+      return;
+    }
+    recordPaymentAndSelectPlan('UPI', utr);
+  });
+  $('pm-rzp-btn')?.addEventListener('click', () => {
+    const key = $('pm-rzp-key').value.trim();
+    if (!key.startsWith('rzp_live_')) {
+      toast('Enter a valid live public key (rzp_live_...) or pay via UPI.');
+      return;
+    }
+    recordPaymentAndSelectPlan('Razorpay', key.slice(0, 14) + '...');
+  });
+  $('pm-global-btn')?.addEventListener('click', () => {
+    recordPaymentAndSelectPlan('DemoPreview', 'PREVIEW');
+  });
+
   // Pricing CTAs
   document.querySelectorAll('[data-go-plan]').forEach((b) => b.addEventListener('click', () => {
-    const r = document.querySelector(`input[name="bplan"][value="${b.dataset.goPlan}"]`);
-    if (r) r.checked = true;
-    switchTab('builder');
+    const target = b.dataset.goPlan;
+    if (target === 'free') {
+      const r = document.querySelector('input[name="bplan"][value="free"]');
+      if (r) r.checked = true;
+      switchTab('builder');
+      return;
+    }
+    openPayModal(target);
   }));
   $('calc-pro').addEventListener('input', updateCalc);
   $('calc-feat').addEventListener('input', updateCalc);
