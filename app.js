@@ -217,6 +217,12 @@
   const SUPABASE_URL = (CFG.SUPABASE_URL || '').replace(/\/+$/, '');
   const SUPABASE_KEY = CFG.SUPABASE_ANON_KEY || '';
   const AVATAR_BUCKET = CFG.SUPABASE_AVATAR_BUCKET || 'creator-avatars';
+  const CLOUDINARY_CLOUD_NAME = (CFG.CLOUDINARY_CLOUD_NAME || '').trim();
+  const CLOUDINARY_UPLOAD_PRESET = (CFG.CLOUDINARY_UPLOAD_PRESET || '').trim();
+  const IMGBB_API_KEY = (CFG.IMGBB_API_KEY || '').trim();
+  const STORAGE_ORDER = Array.isArray(CFG.STORAGE_ORDER) && CFG.STORAGE_ORDER.length
+    ? CFG.STORAGE_ORDER
+    : ['supabase', 'cloudinary', 'imgbb'];
   const CLOUD_ENABLED = Boolean(SUPABASE_URL && SUPABASE_KEY);
 
   async function sbFetch(path, options = {}) {
@@ -232,26 +238,109 @@
     return text ? JSON.parse(text) : null;
   }
 
-  async function uploadAvatarToCloud(file, handle) {
+  // Compress uploaded photos to max 512x512 JPEG so free cloud storage holds ~20x more real creators
+  function compressAvatar(file, maxSize = 512, quality = 0.82) {
+    return new Promise((resolve) => {
+      if (!file || !file.type?.startsWith('image/')) { resolve(file); return; }
+      const img = new Image();
+      const objUrl = URL.createObjectURL(file);
+      img.onload = () => {
+        try {
+          const scale = Math.min(1, maxSize / Math.max(img.width || 1, img.height || 1));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          canvas.toBlob((blob) => {
+            URL.revokeObjectURL(objUrl);
+            if (!blob) { resolve(file); return; }
+            resolve(new File([blob], (file.name || 'avatar').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }));
+          }, 'image/jpeg', quality);
+        } catch {
+          URL.revokeObjectURL(objUrl);
+          resolve(file);
+        }
+      };
+      img.onerror = () => { URL.revokeObjectURL(objUrl); resolve(file); };
+      img.src = objUrl;
+    });
+  }
+
+  async function uploadToSupabaseStorage(file, handle) {
     if (!CLOUD_ENABLED || !file) return '';
-    try {
-      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
-      const path = `${handle}-${Date.now()}.${ext || 'jpg'}`;
-      const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${AVATAR_BUCKET}/${path}`, {
-        method: 'POST',
-        headers: {
-          apikey: SUPABASE_KEY,
-          Authorization: `Bearer ${SUPABASE_KEY}`,
-          'Content-Type': file.type || 'image/jpeg',
-          'x-upsert': 'true',
-        },
-        body: file,
-      });
-      if (!res.ok) return '';
-      return `${SUPABASE_URL}/storage/v1/object/public/${AVATAR_BUCKET}/${path}`;
-    } catch {
-      return '';
+    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const path = `${handle}-${Date.now()}.${ext || 'jpg'}`;
+    const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${AVATAR_BUCKET}/${path}`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${SUPABASE_KEY}`,
+        'Content-Type': file.type || 'image/jpeg',
+        'x-upsert': 'true',
+      },
+      body: file,
+    });
+    if (!res.ok) return '';
+    return `${SUPABASE_URL}/storage/v1/object/public/${AVATAR_BUCKET}/${path}`;
+  }
+
+  async function uploadToCloudinary(file) {
+    if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_UPLOAD_PRESET || !file) return '';
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+    fd.append('folder', 'linkpitch-avatars');
+    const res = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(CLOUDINARY_CLOUD_NAME)}/image/upload`, {
+      method: 'POST',
+      body: fd,
+    });
+    if (!res.ok) return '';
+    const data = await res.json();
+    return data?.secure_url || '';
+  }
+
+  async function uploadToImgBB(file) {
+    if (!IMGBB_API_KEY || !file) return '';
+    const fd = new FormData();
+    fd.append('image', file);
+    const res = await fetch(`https://api.imgbb.com/1/upload?key=${encodeURIComponent(IMGBB_API_KEY)}`, {
+      method: 'POST',
+      body: fd,
+    });
+    if (!res.ok) return '';
+    const data = await res.json();
+    return data?.data?.url || '';
+  }
+
+  const STORAGE_PROVIDERS = {
+    supabase: uploadToSupabaseStorage,
+    cloudinary: uploadToCloudinary,
+    imgbb: uploadToImgBB,
+  };
+
+  async function uploadAvatarToCloud(file, handle) {
+    if (!file) return { url: '', provider: '' };
+    const optimized = await compressAvatar(file);
+    for (const provider of STORAGE_ORDER) {
+      const fn = STORAGE_PROVIDERS[provider];
+      if (!fn) continue;
+      try {
+        const url = await fn(optimized, handle);
+        if (url) return { url, provider };
+      } catch { /* failover to next cloud provider */ }
     }
+    return { url: '', provider: '' };
+  }
+
+  function hasAnyCloudStorage() {
+    return Boolean(
+      CLOUD_ENABLED
+      || (CLOUDINARY_CLOUD_NAME && CLOUDINARY_UPLOAD_PRESET)
+      || IMGBB_API_KEY
+    );
   }
 
   let state = loadState();
@@ -596,18 +685,20 @@
 
     const submitBtn = e.target.querySelector('button[type="submit"]');
     const origBtnText = submitBtn ? submitBtn.textContent : '';
-    if (CLOUD_ENABLED && submitBtn) {
+    const useAnyCloud = CLOUD_ENABLED || (Boolean(builderPhotoFile) && hasAnyCloudStorage());
+    if (useAnyCloud && submitBtn) {
       submitBtn.disabled = true;
       submitBtn.textContent = 'Publishing to Cloud...';
     }
 
     let syncedToCloud = false;
+    if (builderPhotoFile && hasAnyCloudStorage()) {
+      const uploaded = await uploadAvatarToCloud(builderPhotoFile, handle);
+      if (uploaded.url) finalPhoto = uploaded.url;
+    }
+
     if (CLOUD_ENABLED) {
       try {
-        if (builderPhotoFile) {
-          const uploadedUrl = await uploadAvatarToCloud(builderPhotoFile, handle);
-          if (uploadedUrl) finalPhoto = uploadedUrl;
-        }
         const inserted = await sbFetch('/rest/v1/creators', {
           method: 'POST',
           headers: {
