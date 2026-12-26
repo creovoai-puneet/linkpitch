@@ -1,9 +1,9 @@
-const CACHE = 'linkpitch-v2';
+const CACHE = 'linkpitch-v3';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css',
-  './app.js',
+  './styles.css?v=3',
+  './app.js?v=3',
   './privacy.html',
   './manifest.webmanifest',
   './assets/icon-192.png',
@@ -26,20 +26,37 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Network-first for HTML/CSS/JS so updates appear immediately; cache-first for static images
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-  event.respondWith(
-    caches.match(event.request).then((cached) =>
-      cached ||
-      fetch(event.request)
-        .then((res) => {
-          if (res.ok && event.request.url.startsWith(self.location.origin)) {
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+
+  const isStaticAsset = url.pathname.includes('/assets/');
+  if (isStaticAsset) {
+    event.respondWith(
+      caches.match(event.request).then((cached) =>
+        cached || fetch(event.request).then((res) => {
+          if (res.ok) {
             const copy = res.clone();
             caches.open(CACHE).then((c) => c.put(event.request, copy));
           }
           return res;
         })
-        .catch(() => caches.match('./index.html'))
-    )
+      )
+    );
+    return;
+  }
+
+  event.respondWith(
+    fetch(event.request)
+      .then((res) => {
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(event.request, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request).then((c) => c || caches.match('./index.html')))
   );
 });
