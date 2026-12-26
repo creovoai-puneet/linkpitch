@@ -225,13 +225,18 @@
     : ['supabase', 'cloudinary', 'imgbb'];
   const CLOUD_ENABLED = Boolean(SUPABASE_URL && SUPABASE_KEY);
 
+  function sbAuthHeaders(extra = {}) {
+    const h = { apikey: SUPABASE_KEY, ...extra };
+    // Legacy anon JWT keys (eyJ...) also use Authorization Bearer; new sb_publishable_ keys only need apikey
+    if (SUPABASE_KEY.startsWith('eyJ')) {
+      h.Authorization = `Bearer ${SUPABASE_KEY}`;
+    }
+    return h;
+  }
+
   async function sbFetch(path, options = {}) {
     if (!CLOUD_ENABLED) return null;
-    const headers = {
-      apikey: SUPABASE_KEY,
-      Authorization: `Bearer ${SUPABASE_KEY}`,
-      ...(options.headers || {}),
-    };
+    const headers = sbAuthHeaders(options.headers || {});
     const res = await fetch(`${SUPABASE_URL}${path}`, { ...options, headers });
     if (!res.ok) throw new Error(`Supabase ${res.status}`);
     const text = await res.text();
@@ -275,12 +280,10 @@
     const path = `${handle}-${Date.now()}.${ext || 'jpg'}`;
     const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${AVATAR_BUCKET}/${path}`, {
       method: 'POST',
-      headers: {
-        apikey: SUPABASE_KEY,
-        Authorization: `Bearer ${SUPABASE_KEY}`,
+      headers: sbAuthHeaders({
         'Content-Type': file.type || 'image/jpeg',
         'x-upsert': 'true',
-      },
+      }),
       body: file,
     });
     if (!res.ok) return '';

@@ -6,8 +6,8 @@
 //   3. ImgBB (Backup #2): Optional free upload API key
 window.LINKPITCH_CONFIG = {
   // Cloud Database + Primary Storage (Supabase)
-  SUPABASE_URL: '',
-  SUPABASE_ANON_KEY: '',
+  SUPABASE_URL: 'https://qsjkwsbdmbptxfppfuxj.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_cFF5jIOnLFfJpyvM1aB3uA_NzHChNJx',
   SUPABASE_AVATAR_BUCKET: 'creator-avatars',
 
   // Multi-Cloud Storage Backup #1 (Cloudinary — unsigned preset only!)
