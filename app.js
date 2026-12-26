@@ -817,9 +817,14 @@
     featured: (CFG.GLOBAL_CHECKOUT_FEATURED || '').trim(),
   };
   const PAYPAL_ME_HANDLE = (CFG.PAYPAL_ME_HANDLE || '').trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?paypal\.me\//i, '').replace(/\/+$/, '');
+  const IS_PLAY_APP = location.search.includes('client=play') || navigator.userAgent.includes('LinkPitchPlayApp');
   let activePayPlan = 'pro';
 
   function openPayModal(plan) {
+    if (IS_PLAY_APP) {
+      toast('Pro & Featured upgrades are coming soon via Google Play Billing. Create your Media Kit free!');
+      return;
+    }
     activePayPlan = plan;
     const p = PRICING[currency];
     const inrAmt = PRICING.INR[plan];

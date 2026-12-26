@@ -24,7 +24,7 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 public class MainActivity extends AppCompatActivity {
 
-    private static final String HOME_URL = "https://creovoai-puneet.github.io/linkpitch/";
+    private static final String HOME_URL = "https://creovoai-puneet.github.io/linkpitch/?client=play";
     private static final String ALLOWED_HOST = "creovoai-puneet.github.io";
 
     private WebView webView;
@@ -76,6 +76,7 @@ public class MainActivity extends AppCompatActivity {
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        settings.setUserAgentString(settings.getUserAgentString() + " LinkPitchPlayApp/1.0");
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
