@@ -1,0 +1,8 @@
+# Android signing secrets — NEVER commit!
+*.jks
+*.keystore
+android/app/keystore.properties
+android/.gradle/
+android/build/
+android/app/build/
+.DS_Store
