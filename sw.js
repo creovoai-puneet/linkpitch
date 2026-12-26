@@ -1,4 +1,4 @@
-const CACHE = 'linkpitch-v1';
+const CACHE = 'linkpitch-v2';
 const ASSETS = [
   './',
   './index.html',

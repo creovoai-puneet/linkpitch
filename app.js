@@ -399,9 +399,10 @@
       <article class="creator-card">
         <div class="creator-top" data-open="${esc(c.id)}">
           ${avatarHtml(c)}
-          <div style="min-width:0">
-            <div class="creator-name">${esc(c.name)} ${badgesHtml(c.plan)}</div>
+          <div style="min-width:0;flex:1">
+            <div class="creator-name">${esc(c.name)}</div>
             <div class="creator-handle">@${esc(c.handle)} · ${esc(c.city)}</div>
+            <div class="creator-badges">${badgesHtml(c.plan)}</div>
           </div>
         </div>
         <div class="creator-bio">${esc(c.bio)}</div>
@@ -646,12 +647,61 @@
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
+  // Authentic Star Rating & Feedback (no fake preloaded reviews)
+  let pickedStars = 5;
+  function renderStarPicker() {
+    document.querySelectorAll('#star-picker .star-btn').forEach((b) => {
+      b.classList.toggle('is-lit', Number(b.dataset.star) <= pickedStars);
+    });
+  }
+  function renderReviews() {
+    const list = Array.isArray(state.reviews) ? state.reviews : [];
+    const box = $('reviews-list');
+    if (!box) return;
+    if (!list.length) {
+      box.innerHTML = '<div class="muted small">Be the first real creator or brand to leave a review!</div>';
+      return;
+    }
+    box.innerHTML = list.slice().reverse().slice(0, 5).map((r) => `
+      <div class="review-item">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+          <strong>${esc(r.name)}</strong>
+          <span class="review-stars" aria-label="${r.stars} out of 5 stars">${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)}</span>
+        </div>
+        <div class="muted small" style="margin-top:3px">${esc(r.text)}</div>
+      </div>`).join('');
+  }
+  document.querySelectorAll('#star-picker .star-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      pickedStars = Number(b.dataset.star) || 5;
+      renderStarPicker();
+    });
+  });
+  $('review-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!Array.isArray(state.reviews)) state.reviews = [];
+    state.reviews.push({
+      name: $('rv-name').value.trim(),
+      text: $('rv-text').value.trim(),
+      stars: pickedStars,
+      at: new Date().toISOString(),
+    });
+    saveState();
+    e.target.reset();
+    pickedStars = 5;
+    renderStarPicker();
+    renderReviews();
+    toast('Thank you for your genuine review!');
+  });
+
   // Initial render + deep link support (#@handle)
   renderNiches();
   updateCurrencyUI();
   renderDiscover();
   renderCampaigns();
   refreshLivePreview();
+  renderStarPicker();
+  renderReviews();
   if (location.hash.startsWith('#@')) {
     openKitModal(location.hash.slice(2));
   }

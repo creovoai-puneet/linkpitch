@@ -23,6 +23,11 @@
   <meta name="twitter:description" content="Free bio-link, rate card, and direct brand sponsorship marketplace for creators worldwide." />
   <meta name="twitter:image" content="https://creovoai-puneet.github.io/linkpitch/assets/og-banner.png" />
 
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LinkPitch" />
+
   <link rel="icon" type="image/png" href="assets/favicon.png" />
   <link rel="apple-touch-icon" href="assets/icon-192.png" />
   <link rel="manifest" href="manifest.webmanifest" />
@@ -36,21 +41,62 @@
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "WebApplication",
-    "name": "LinkPitch",
-    "url": "https://creovoai-puneet.github.io/linkpitch/",
-    "description": "Free creator bio-link, media kit, and direct brand sponsorship marketplace worldwide.",
-    "applicationCategory": "BusinessApplication",
-    "operatingSystem": "All",
-    "offers": {
-      "@type": "Offer",
-      "price": "0",
-      "priceCurrency": "USD"
-    },
-    "author": {
-      "@type": "Person",
-      "name": "Puneet"
-    }
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "LinkPitch",
+        "url": "https://creovoai-puneet.github.io/linkpitch/",
+        "description": "Free creator bio-link, media kit, and direct brand sponsorship marketplace worldwide.",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "All",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "Puneet"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Is LinkPitch free for creators?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Creating a shareable LinkPitch Media Kit, bio-link, and reel rate card is free forever. Optional Pro and Featured upgrades remove branding and boost search visibility."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do brands collaborate with creators on LinkPitch?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Brands browse creators by niche and country, review transparent reel and story rates, and send collaboration briefs directly or post open campaigns on the Brand Campaigns tab."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does LinkPitch sell followers, likes, or fake views?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. LinkPitch strictly prohibits fake engagement, bot followers, and scripted likes. It is built for authentic creators and legitimate brand sponsorships."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I install LinkPitch like a mobile app?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. LinkPitch is a Progressive Web App (PWA). Open it in Chrome or Safari and tap Add to Home Screen or Install App for an instant app experience with offline shell caching."
+            }
+          }
+        ]
+      }
+    ]
   }
   </script>
 </head>
@@ -61,7 +107,7 @@
         <img src="assets/icon-192.png" alt="LinkPitch Logo" class="brand-logo" />
         <div>
           <div class="brand-name">Link<span>Pitch</span></div>
-          <div class="brand-sub">Creator Media Kit &amp; Brand Hub</div>
+          <div class="brand-sub">Creator Media Kit Hub · Developed by Puneet</div>
         </div>
       </a>
 
@@ -140,6 +186,47 @@
       </div>
 
       <div id="creators-grid" class="creators-grid"></div>
+
+      <!-- SEO FAQ + Authentic Feedback -->
+      <div class="seo-row">
+        <div class="card faq-card">
+          <h3>Frequently Asked Questions</h3>
+          <details open>
+            <summary>Is LinkPitch free for creators?</summary>
+            <p class="muted small">Yes. Creating a shareable Media Kit, bio-link, and reel rate card is free forever. Optional Pro and Featured upgrades remove branding and boost visibility.</p>
+          </details>
+          <details>
+            <summary>How do brands collaborate with creators on LinkPitch?</summary>
+            <p class="muted small">Brands filter creators by niche and country, check transparent reel/story rates, and send collaboration briefs directly or post open campaigns.</p>
+          </details>
+          <details>
+            <summary>Does LinkPitch sell fake followers or likes?</summary>
+            <p class="muted small">No. LinkPitch strictly prohibits fake engagement, bot followers, and scripted likes. It is built for real creators and authentic brand deals.</p>
+          </details>
+          <details>
+            <summary>Can I install LinkPitch like a mobile app?</summary>
+            <p class="muted small">Yes. LinkPitch is a Progressive Web App (PWA). Tap <strong>Install App</strong> or <strong>Add to Home Screen</strong> in Chrome or Safari.</p>
+          </details>
+        </div>
+
+        <div class="card faq-card">
+          <h3>Rate &amp; Review LinkPitch</h3>
+          <p class="muted small">Share honest feedback to help creators &amp; brands discover LinkPitch.</p>
+          <div id="star-picker" class="star-picker" role="radiogroup" aria-label="Star rating">
+            <button type="button" class="star-btn is-lit" data-star="1" aria-label="1 star">★</button>
+            <button type="button" class="star-btn is-lit" data-star="2" aria-label="2 stars">★</button>
+            <button type="button" class="star-btn is-lit" data-star="3" aria-label="3 stars">★</button>
+            <button type="button" class="star-btn is-lit" data-star="4" aria-label="4 stars">★</button>
+            <button type="button" class="star-btn is-lit" data-star="5" aria-label="5 stars">★</button>
+          </div>
+          <form id="review-form" class="review-form">
+            <input id="rv-name" required maxlength="40" class="input" placeholder="Your name or @handle" />
+            <textarea id="rv-text" required rows="2" maxlength="200" class="input" placeholder="Write honest feedback..."></textarea>
+            <button type="submit" class="btn btn-primary btn-sm">Submit Review</button>
+          </form>
+          <div id="reviews-list" class="reviews-list"></div>
+        </div>
+      </div>
     </section>
 
     <!-- TAB 2: LIVE MEDIA KIT & BIO-LINK BUILDER -->
@@ -324,7 +411,7 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <div><strong>LinkPitch</strong> · Global Creator Media Kit &amp; Brand Sponsorship Hub · Built by Puneet</div>
+      <div><strong>LinkPitch</strong> · Global Creator Media Kit &amp; Brand Hub · Developer: <strong>Puneet</strong></div>
       <div class="footer-links">
         <a href="privacy.html">Privacy &amp; Terms</a>
         <a href="sitemap.xml">Sitemap</a>
