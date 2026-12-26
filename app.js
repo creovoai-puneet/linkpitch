@@ -837,24 +837,31 @@
     $('pm-upi-launch').href = `upi://pay?pa=${encodeURIComponent(MERCHANT_UPI)}&pn=${encodeURIComponent('LinkPitch')}&am=${inrAmt}&cu=INR&tn=${encodeURIComponent(`LinkPitch ${label}`)}`;
     $('pm-upi-launch').textContent = `Pay ₹${inrAmt} via GPay / UPI App`;
 
-    // India Razorpay Payment Link (auto-shown once configured)
+    // India Razorpay Link (auto-shown once configured)
     const rzpBtn = $('pm-rzp-link');
     if (rzpBtn) {
       if (RAZORPAY_LINKS[plan]) {
         rzpBtn.href = RAZORPAY_LINKS[plan];
-        rzpBtn.textContent = `Pay ₹${inrAmt} via Razorpay (Cards / UPI)`;
+        rzpBtn.textContent = RAZORPAY_LINKS[plan].includes('razorpay.me/')
+          ? `Pay via Razorpay (Enter ₹${inrAmt} · Cards / UPI)`
+          : `Pay ₹${inrAmt} via Razorpay (Cards / UPI)`;
         rzpBtn.hidden = false;
       } else {
         rzpBtn.hidden = true;
       }
     }
 
-    // Worldwide Card / Apple Pay / MoR Checkout Link (auto-shown once configured)
+    // Worldwide Card / Apple Pay / MoR Checkout Link (falls back to Razorpay.me when configured)
     const gLinkBtn = $('pm-global-link');
+    const usingRzpForGlobal = !GLOBAL_LINKS[plan] && !PAYPAL_ME_HANDLE && Boolean(RAZORPAY_LINKS[plan]);
     if (gLinkBtn) {
       if (GLOBAL_LINKS[plan]) {
         gLinkBtn.href = GLOBAL_LINKS[plan];
         gLinkBtn.textContent = `Pay $${usdAmt} Worldwide (Card / Apple Pay)`;
+        gLinkBtn.hidden = false;
+      } else if (usingRzpForGlobal) {
+        gLinkBtn.href = RAZORPAY_LINKS[plan];
+        gLinkBtn.textContent = `Pay via Razorpay (Enter ₹${inrAmt} · Comment: ${label})`;
         gLinkBtn.hidden = false;
       } else {
         gLinkBtn.hidden = true;
@@ -873,12 +880,18 @@
       }
     }
 
-    const hasGlobalLive = Boolean(GLOBAL_LINKS[plan] || PAYPAL_ME_HANDLE);
+    const hasGlobalLive = Boolean(GLOBAL_LINKS[plan] || PAYPAL_ME_HANDLE || RAZORPAY_LINKS[plan]);
     const gStatus = $('pm-global-status');
     if (gStatus) {
-      gStatus.textContent = hasGlobalLive
-        ? `Pay $${usdAmt}/mo securely from any country, then submit your Order / Txn ID below to log it for verification.`
-        : 'Global card checkout link (Lemon Squeezy / Paddle / PayPal.me) is not connected yet. You can preview the Pro features below or switch to India (UPI / ₹).';
+      if (GLOBAL_LINKS[plan] || PAYPAL_ME_HANDLE) {
+        gStatus.textContent = `Pay $${usdAmt}/mo securely from any country, then submit your Order / Txn ID below to log it for verification.`;
+      } else if (usingRzpForGlobal) {
+        gStatus.textContent = `Razorpay checkout is LIVE: enter ₹${inrAmt} (approx. $${usdAmt}) & Comment "${label}". International Visa/Mastercard works when enabled on Razorpay. Then submit your Payment ID below.`;
+      } else if (hasGlobalLive) {
+        gStatus.textContent = `Pay $${usdAmt}/mo securely, then submit your Order / Txn ID below.`;
+      } else {
+        gStatus.textContent = 'Global card checkout link is not connected yet. You can preview the Pro features below or switch to India (UPI / ₹).';
+      }
     }
 
     $('pm-global-btn').textContent = `Preview ${label} ($${usdAmt}/mo — Demo)`;

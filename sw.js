@@ -1,10 +1,10 @@
-const CACHE = 'linkpitch-v8';
+const CACHE = 'linkpitch-v9';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=8',
-  './supabase-config.js?v=8',
-  './app.js?v=8',
+  './styles.css?v=9',
+  './supabase-config.js?v=9',
+  './app.js?v=9',
   './privacy.html',
   './manifest.webmanifest',
   './assets/icon-192.png',

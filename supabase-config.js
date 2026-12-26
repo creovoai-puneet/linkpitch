@@ -23,9 +23,9 @@ window.LINKPITCH_CONFIG = {
   // Direct Merchant UPI (India — LIVE, 0% fee)
   MERCHANT_UPI: 'takkar.puneet123-2@okicici',
 
-  // India Auto-Checkout (Razorpay Payment Links — create ₹99 & ₹299 links in Razorpay Dashboard)
-  RAZORPAY_LINK_PRO: '',
-  RAZORPAY_LINK_FEATURED: '',
+  // India Auto-Checkout (Verified LIVE Razorpay.me page — enter ₹99 for Pro or ₹299 for Featured)
+  RAZORPAY_LINK_PRO: 'https://razorpay.me/@puneet6573',
+  RAZORPAY_LINK_FEATURED: 'https://razorpay.me/@puneet6573',
 
   // Worldwide Auto-Checkout (Lemon Squeezy / Dodo Payments / Gumroad / Paddle — Visa/Mastercard/Apple Pay)
   GLOBAL_CHECKOUT_PRO: '',
