@@ -1099,33 +1099,51 @@
       renderStarPicker();
     });
   });
-  $('review-form')?.addEventListener('submit', (e) => {
+  $('review-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!Array.isArray(state.reviews)) state.reviews = [];
+    const name = $('rv-name').value.trim();
+    const text = $('rv-text').value.trim();
+    if (name.length < 2 || text.length < 5) {
+      toast('Please enter your name and at least 5 characters for your review.');
+      return;
+    }
+    const btn = e.target.querySelector('button[type="submit"]');
+    if (btn) { btn.disabled = true; btn.textContent = 'Posting...'; }
     const rv = {
-      name: $('rv-name').value.trim(),
-      text: $('rv-text').value.trim(),
+      name: name.slice(0, 80),
+      text: text.slice(0, 1000),
       stars: pickedStars,
       at: new Date().toISOString(),
     };
-    state.reviews.push(rv);
-    if (CLOUD_ENABLED) {
-      sbFetch('/rest/v1/reviews', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: rv.name,
-          text: rv.text,
-          stars: rv.stars,
-        }),
-      }).catch(() => {});
+    try {
+      if (CLOUD_ENABLED) {
+        await sbFetch('/rest/v1/reviews', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Prefer: 'return=representation',
+          },
+          body: JSON.stringify({
+            name: rv.name,
+            text: rv.text,
+            stars: rv.stars,
+          }),
+        });
+      }
+      state.reviews.push(rv);
+      saveState();
+      e.target.reset();
+      pickedStars = 5;
+      renderStarPicker();
+      renderReviews();
+      toast('Thank you! Your review is live.');
+    } catch (err) {
+      console.error('Review upload failed:', err);
+      toast('Review upload failed — please check your internet and try again.');
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'Post Review'; }
     }
-    saveState();
-    e.target.reset();
-    pickedStars = 5;
-    renderStarPicker();
-    renderReviews();
-    toast('Thank you for your genuine review!');
   });
 
   async function syncFromCloud() {
