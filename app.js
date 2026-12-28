@@ -1158,8 +1158,13 @@
         sbFetch('/rest/v1/campaigns?order=created_at.desc'),
         sbFetch('/rest/v1/reviews?order=created_at.desc'),
       ]);
-      if (Array.isArray(cloudCreators) && cloudCreators.length) {
-        state.creators = cloudCreators.map((c) => ({
+      const isTestOrSpamCreator = (c) => {
+        const hay = `${c.name || ''} ${c.handle || ''} ${c.country || ''} ${c.contact || ''}`.toLowerCase();
+        return /testcreator|glowtest|sobvpv|zuyequ|gjewyu|nenyvg|rwnemu|uowgmi|xebdra|icjjin|nfqhdx/.test(hay);
+      };
+      const cleanCreators = Array.isArray(cloudCreators) ? cloudCreators.filter((c) => !isTestOrSpamCreator(c)) : [];
+      if (cleanCreators.length) {
+        state.creators = cleanCreators.map((c) => ({
           id: c.id,
           name: c.name,
           handle: c.handle,
@@ -1184,8 +1189,11 @@
       } else if (modeNote) {
         modeNote.textContent = 'Cloud live · Sample profiles until first creator joins';
       }
-      if (Array.isArray(cloudCampaigns) && cloudCampaigns.length) {
-        state.campaigns = cloudCampaigns.map((cp) => ({
+      const cleanCampaigns = Array.isArray(cloudCampaigns)
+        ? cloudCampaigns.filter((cp) => !/glowtest|testbrand/i.test(`${cp.brand || ''} ${cp.brief || ''}`))
+        : [];
+      if (cleanCampaigns.length) {
+        state.campaigns = cleanCampaigns.map((cp) => ({
           id: cp.id,
           brand: cp.brand,
           budget: cp.budget,
