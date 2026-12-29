@@ -1158,9 +1158,17 @@
         sbFetch('/rest/v1/campaigns?order=created_at.desc'),
         sbFetch('/rest/v1/reviews?order=created_at.desc'),
       ]);
+      const looksGibberish = (s) => {
+        const str = String(s || '').trim().toLowerCase();
+        if (!str) return false;
+        return /[bcdfghjklmnpqrstvwxyz]{5,}/.test(str);
+      };
       const isTestOrSpamCreator = (c) => {
-        const hay = `${c.name || ''} ${c.handle || ''} ${c.country || ''} ${c.contact || ''}`.toLowerCase();
-        return /testcreator|glowtest|sobvpv|zuyequ|gjewyu|nenyvg|rwnemu|uowgmi|xebdra|icjjin|nfqhdx/.test(hay);
+        const hay = `${c.name || ''} ${c.handle || ''} ${c.country || ''} ${c.city || ''} ${c.contact || ''}`.toLowerCase();
+        if (/testcreator|glowtest|sobvpv|zuyequ|gjewyu|nenyvg|rwnemu|uowgmi|xebdra|icjjin|nfqhdx|jpbwyw|ajdhde|zoakqd|gzkzof|eoyvjw|bvrtpv|dnlbyu|effzel|tpkmbw/.test(hay)) {
+          return true;
+        }
+        return looksGibberish(c.name) || looksGibberish(c.handle) || looksGibberish(c.city) || looksGibberish(c.country) || looksGibberish(c.rate);
       };
       const cleanCreators = Array.isArray(cloudCreators) ? cloudCreators.filter((c) => !isTestOrSpamCreator(c)) : [];
       if (cleanCreators.length) {
@@ -1190,7 +1198,7 @@
         modeNote.textContent = 'Cloud live · Sample profiles until first creator joins';
       }
       const cleanCampaigns = Array.isArray(cloudCampaigns)
-        ? cloudCampaigns.filter((cp) => !/glowtest|testbrand/i.test(`${cp.brand || ''} ${cp.brief || ''}`))
+        ? cloudCampaigns.filter((cp) => !/glowtest|testbrand/i.test(`${cp.brand || ''} ${cp.brief || ''}`) && !looksGibberish(cp.brand))
         : [];
       if (cleanCampaigns.length) {
         state.campaigns = cleanCampaigns.map((cp) => ({
@@ -1203,8 +1211,11 @@
           applied: false,
         }));
       }
-      if (Array.isArray(cloudReviews) && cloudReviews.length) {
-        state.reviews = cloudReviews.slice().reverse().map((r) => ({
+      const cleanReviews = Array.isArray(cloudReviews)
+        ? cloudReviews.filter((r) => !/testcreator|glowtest/i.test(`${r.name || ''} ${r.text || ''}`) && !looksGibberish(r.name))
+        : [];
+      if (cleanReviews.length) {
+        state.reviews = cleanReviews.slice().reverse().map((r) => ({
           name: r.name,
           text: r.text,
           stars: Math.max(1, Math.min(5, Number(r.stars) || 5)),
