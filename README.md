@@ -3,9 +3,9 @@
 **Free Creator Bio-Link, Media Kit & Brand Sponsorship Hub**  
 Built by **Puneet** · Support: `Ghaintyaar5@gmail.com`
 
-- **Live Website (PWA):** https://creovoai-puneet.github.io/linkpitch/
-- **Sitemap (Google Search Console):** https://creovoai-puneet.github.io/linkpitch/sitemap.xml
-- **Privacy Policy & Terms:** https://creovoai-puneet.github.io/linkpitch/privacy.html
+- **Live Website (PWA):** https://linkpitch-app.cloud.run/
+- **Sitemap (Google Search Console):** https://linkpitch-app.cloud.run/sitemap.xml
+- **Privacy Policy & Terms:** https://linkpitch-app.cloud.run/privacy.html
 
 ## Features
 - Global creator directory with niche/country/Verified Pro filters

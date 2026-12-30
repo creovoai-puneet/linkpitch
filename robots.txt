@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://creovoai-puneet.github.io/linkpitch/sitemap.xml
+Sitemap: https://linkpitch-app.cloud.run/sitemap.xml
