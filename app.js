@@ -618,8 +618,9 @@
 
   function switchTab(tab) {
     activeTab = tab;
-    ['discover', 'builder', 'campaigns', 'pricing'].forEach((t) => {
-      $(`panel-${t}`).hidden = t !== tab;
+    ['discover', 'builder', 'campaigns', 'pricing', 'viral'].forEach((t) => {
+      const panel = $(`panel-${t}`);
+      if (panel) panel.hidden = t !== tab;
     });
     document.querySelectorAll('.nav-tab').forEach((b) => {
       b.classList.toggle('is-active', b.dataset.tab === tab);
@@ -628,6 +629,7 @@
     if (tab === 'builder') refreshLivePreview();
     if (tab === 'campaigns') renderCampaigns();
     if (tab === 'pricing') updateCalc();
+    if (tab === 'viral' && typeof updateViralLab === 'function') updateViralLab();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -635,6 +637,7 @@
   NICHES.filter((n) => n !== 'All').forEach((n) => {
     $('b-niche').insertAdjacentHTML('beforeend', `<option value="${esc(n)}">${esc(n)}</option>`);
     $('c-niche').insertAdjacentHTML('beforeend', `<option value="${esc(n)}">${esc(n)}</option>`);
+    if ($('v-niche')) $('v-niche').insertAdjacentHTML('beforeend', `<option value="${esc(n)}">${esc(n)}</option>`);
   });
 
   // Event bindings
@@ -1233,6 +1236,134 @@
     }
   }
 
+  function getViralMetrics() {
+    const followers = Math.max(500, Number($('v-followers')?.value) || 25000);
+    const eng = Math.max(0.5, Math.min(30, Number($('v-eng')?.value) || 4.5));
+    const niche = $('v-niche')?.value || 'Tech & SaaS';
+    const format = $('v-format')?.value || 'reel';
+    const curr = $('v-currency')?.value || 'INR';
+
+    const nicheMult = /Tech|Finance|AI|SaaS|Business/i.test(niche) ? 1.35 : /Beauty|Fashion|Fitness/i.test(niche) ? 1.15 : 1.0;
+    const formatMult = format === 'video' ? 2.1 : format === 'reel' ? 1.15 : format === 'short' ? 0.95 : 0.45;
+    const engMult = Math.max(0.7, Math.min(2.4, eng / 3.5));
+
+    const baseInr = Math.round((followers / 1000) * 420 * nicheMult * formatMult * engMult);
+    const minInr = Math.max(1500, Math.round((baseInr * 0.85) / 500) * 500);
+    const maxInr = Math.max(minInr + 1000, Math.round((baseInr * 1.25) / 500) * 500);
+
+    const estViewsMin = Math.round(followers * (0.28 + eng * 0.03));
+    const estViewsMax = Math.round(followers * (0.55 + eng * 0.06));
+    const avgViews = Math.max(500, Math.round((estViewsMin + estViewsMax) / 2));
+    const midInr = Math.round((minInr + maxInr) / 2);
+    const cpmInr = Math.round((midInr / avgViews) * 1000);
+
+    const fmtMoney = (inr) => {
+      if (curr === 'USD') {
+        const usd = Math.max(20, Math.round(inr / 84));
+        return `$${usd.toLocaleString('en-US')}`;
+      }
+      return `₹${inr.toLocaleString('en-IN')}`;
+    };
+
+    return {
+      followers,
+      eng,
+      niche,
+      format,
+      curr,
+      rateRangeText: `${fmtMoney(minInr)} – ${fmtMoney(maxInr)}`,
+      viewsRangeText: `${estViewsMin.toLocaleString('en-IN')} – ${estViewsMax.toLocaleString('en-IN')}`,
+      cpmText: fmtMoney(cpmInr),
+    };
+  }
+
+  function generateViralPitch() {
+    const m = getViralMetrics();
+    const rawHandle = ($('v-handle')?.value || '@aravtech').trim();
+    const handle = rawHandle.startsWith('@') ? rawHandle : `@${rawHandle}`;
+    const brand = ($('v-brand')?.value || 'your brand').trim();
+    const channel = $('v-channel')?.value || 'email';
+    const formatLabel =
+      m.format === 'video' ? 'Dedicated YouTube Video' :
+      m.format === 'reel' ? 'IG Reel (30-60s)' :
+      m.format === 'short' ? 'YouTube Short' : 'Story + Link Sticker';
+    const shareUrl = `https://creovoai-puneet.github.io/linkpitch/#${handle}`;
+
+    let pitch = '';
+    if (channel === 'dm') {
+      pitch = `Hey ${brand} team! 👋\n\nI'm ${handle} (${m.followers.toLocaleString('en-IN')} followers, ${m.eng}% eng in ${m.niche}). My recent ${formatLabel}s average ${m.viewsRangeText} views.\n\nI have a viral content angle for ${brand} this week — my standard rate is ${m.rateRangeText} (est. CPM ${m.cpmText}).\n\nMedia kit & past metrics: ${shareUrl}\nOpen to a quick test collab?`;
+    } else if (channel === 'whatsapp') {
+      pitch = `Hi ${brand} Team, ${handle} here (${m.niche} creator · ${m.followers.toLocaleString('en-IN')} followers, ${m.eng}% engagement).\n\nSharing a quick collab idea: 1x ${formatLabel} projecting ${m.viewsRangeText} targeted views at ${m.rateRangeText}.\n\nLive Media Kit & QR: ${shareUrl}\nLet me know if we can lock a slot this week!`;
+    } else {
+      pitch = `Subject: ${brand} x ${handle} — High-ROI ${formatLabel} Concept (${m.viewsRangeText} Est. Views)\n\nHi ${brand} Partnerships Team,\n\nI create high-retention ${m.niche} content at ${handle} (${m.followers.toLocaleString('en-IN')} followers, ${m.eng}% engagement).\n\nWhy this converts for ${brand}:\n• Deliverable: 1x ${formatLabel} with native product hook + CTA link\n• Projected Reach: ${m.viewsRangeText} organic views\n• Fair Market Rate: ${m.rateRangeText} (Est. CPM: ${m.cpmText})\n\nView my live verified Media Kit here:\n${shareUrl}\n\nHappy to send a 15-second script hook today if you'd like to review!\n\nBest,\n${handle}`;
+    }
+    if ($('v-pitch-out')) $('v-pitch-out').value = pitch;
+  }
+
+  function updateViralQR() {
+    const rawHandle = ($('v-handle')?.value || '@aravtech').trim().replace(/^@+/, '') || 'aravtech';
+    const cleanHandle = rawHandle.replace(/[^a-zA-Z0-9._-]/g, '') || 'aravtech';
+    const shareUrl = `https://creovoai-puneet.github.io/linkpitch/#@${cleanHandle}`;
+    if ($('v-share-url')) $('v-share-url').textContent = shareUrl;
+    if ($('v-qr-label')) $('v-qr-label').textContent = `@${cleanHandle} • LinkPitch`;
+    const qrImg = $('v-qr-img');
+    if (qrImg) {
+      qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(shareUrl)}`;
+    }
+  }
+
+  function updateViralLab() {
+    if (!$('panel-viral')) return;
+    const m = getViralMetrics();
+    if ($('v-rate-range')) $('v-rate-range').textContent = m.rateRangeText;
+    if ($('v-est-views')) $('v-est-views').textContent = m.viewsRangeText;
+    if ($('v-est-cpm')) $('v-est-cpm').textContent = m.cpmText;
+    updateViralQR();
+    generateViralPitch();
+  }
+
+  ['v-followers', 'v-eng', 'v-niche', 'v-format', 'v-currency', 'v-handle', 'v-brand', 'v-channel'].forEach((id) => {
+    const el = $(id);
+    if (el) {
+      el.addEventListener('input', updateViralLab);
+      el.addEventListener('change', updateViralLab);
+    }
+  });
+  if ($('v-gen-pitch')) $('v-gen-pitch').addEventListener('click', () => {
+    generateViralPitch();
+    toast('Viral brand pitch generated!');
+  });
+  if ($('v-copy-pitch')) $('v-copy-pitch').addEventListener('click', async () => {
+    const text = $('v-pitch-out')?.value || '';
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('Pitch copied to clipboard!');
+    } catch {
+      toast('Select and copy pitch text');
+    }
+  });
+  if ($('v-copy-link')) $('v-copy-link').addEventListener('click', async () => {
+    const url = $('v-share-url')?.textContent || '';
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast('Media Kit link copied!');
+    } catch {
+      toast('Copy link: ' + url);
+    }
+  });
+  if ($('v-open-kit')) $('v-open-kit').addEventListener('click', () => {
+    const rawHandle = ($('v-handle')?.value || 'aravtech').trim().replace(/^@+/, '');
+    const match = (state.creators || []).find((c) => (c.handle || '').toLowerCase() === rawHandle.toLowerCase());
+    if (match) {
+      openKitModal(match.handle);
+    } else if (state.creators && state.creators.length) {
+      openKitModal(state.creators[0].handle);
+      toast(`Showing sample Media Kit (@${state.creators[0].handle})`);
+    }
+  });
+
   // Initial render + deep link support (#@handle)
   renderNiches();
   updateCurrencyUI();
@@ -1241,6 +1372,7 @@
   refreshLivePreview();
   renderStarPicker();
   renderReviews();
+  updateViralLab();
   syncFromCloud();
   if (location.hash.startsWith('#@')) {
     openKitModal(location.hash.slice(2));

@@ -130,6 +130,7 @@
       <button type="button" class="nav-tab" data-tab="builder">Create Media Kit</button>
       <button type="button" class="nav-tab" data-tab="campaigns">Brand Campaigns</button>
       <button type="button" class="nav-tab" data-tab="pricing">Pricing &amp; Revenue</button>
+      <button type="button" class="nav-tab" data-tab="viral">Viral Pitch &amp; Rate Lab</button>
     </nav>
   </header>
 
@@ -414,6 +415,121 @@
         </div>
       </div>
     </section>
+
+    <section id="panel-viral" class="tab-panel" hidden>
+      <div class="section-head">
+        <div>
+          <div class="eyebrow emerald">Trending Creator Growth Lab</div>
+          <h2>Viral Pitch &amp; Rate Lab</h2>
+          <p class="muted small">Calculate your fair sponsorship rate, generate high-converting brand pitches, and share your QR Media Kit in 1 click.</p>
+        </div>
+      </div>
+
+      <div class="form-grid-2" style="align-items:start;gap:20px;margin-bottom:20px">
+        <article class="card">
+          <div class="section-head">
+            <div>
+              <h3>1. Fair Sponsorship Rate &amp; ROI Calculator</h3>
+              <p class="muted small">Live market pricing benchmarked for Indian &amp; global creator deals.</p>
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <label class="field">
+              <span>Followers / Subscribers</span>
+              <input id="v-followers" type="number" min="500" step="500" value="25000" />
+            </label>
+            <label class="field">
+              <span>Engagement Rate (%)</span>
+              <input id="v-eng" type="number" min="0.5" max="30" step="0.1" value="4.5" />
+            </label>
+            <label class="field">
+              <span>Creator Niche</span>
+              <select id="v-niche"></select>
+            </label>
+            <label class="field">
+              <span>Deliverable Format</span>
+              <select id="v-format">
+                <option value="reel">IG Reel (30-60s)</option>
+                <option value="short">YouTube Short</option>
+                <option value="video">Dedicated YouTube Video</option>
+                <option value="story">Story + Link Sticker</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Currency</span>
+              <select id="v-currency">
+                <option value="INR">INR (₹)</option>
+                <option value="USD">USD ($)</option>
+              </select>
+            </label>
+          </div>
+          <div style="margin-top:16px;padding:14px;border-radius:12px;border:1px solid var(--border);background:rgba(16,185,129,0.08)">
+            <div class="muted small">Recommended Fair Sponsorship Rate</div>
+            <div id="v-rate-range" style="font-size:1.5rem;font-weight:800;margin:4px 0">₹12,000 – ₹18,500</div>
+            <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:6px" class="small muted">
+              <span>Est. Views: <strong id="v-est-views">9,000 – 16,500</strong></span>
+              <span>Est. Brand CPM: <strong id="v-est-cpm">₹1,180</strong></span>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="section-head">
+            <div>
+              <h3>2. 1-Click Viral Brand Pitch Generator</h3>
+              <p class="muted small">Instant Cold Email, IG DM, or WhatsApp pitch using your calculated rate.</p>
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <label class="field">
+              <span>Your Handle</span>
+              <input id="v-handle" type="text" value="@aravtech" placeholder="@yourhandle" />
+            </label>
+            <label class="field">
+              <span>Target Brand</span>
+              <input id="v-brand" type="text" value="Boat Lifestyle" placeholder="e.g. Boat, Mamaearth, Notion" />
+            </label>
+          </div>
+          <label class="field" style="margin-top:10px">
+            <span>Outreach Channel</span>
+            <select id="v-channel">
+              <option value="email">Cold Email (High-Converting)</option>
+              <option value="dm">Instagram DM (Short &amp; Punchy)</option>
+              <option value="whatsapp">WhatsApp Pitch (Direct Founder/PR)</option>
+            </select>
+          </label>
+          <div class="btn-row" style="margin-top:12px">
+            <button id="v-gen-pitch" type="button" class="btn btn-primary btn-sm">Generate Viral Pitch</button>
+            <button id="v-copy-pitch" type="button" class="btn btn-outline btn-sm">Copy Pitch</button>
+          </div>
+          <label class="field" style="margin-top:12px">
+            <span>Ready-to-Send Pitch</span>
+            <textarea id="v-pitch-out" rows="7" style="width:100%;font-family:inherit;resize:vertical"></textarea>
+          </label>
+        </article>
+      </div>
+
+      <article class="card">
+        <div class="section-head" style="align-items:center;gap:20px;flex-wrap:wrap">
+          <div style="flex:1;min-width:240px">
+            <div class="eyebrow amber">Instant Shareable Card</div>
+            <h3>3. Shareable Media Kit Card &amp; QR Preview</h3>
+            <p class="muted small">Share this scannable QR &amp; direct Media Kit URL in your Instagram bio, YouTube description, or brand emails.</p>
+            <div style="margin-top:12px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;word-break:break-all" class="small">
+              <strong id="v-share-url">https://creovoai-puneet.github.io/linkpitch/#@aravtech</strong>
+            </div>
+            <div class="btn-row" style="margin-top:12px">
+              <button id="v-copy-link" type="button" class="btn btn-primary btn-sm">Copy Share Link</button>
+              <button id="v-open-kit" type="button" class="btn btn-outline btn-sm">Preview Media Kit</button>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px;border:1px solid var(--border);border-radius:14px;background:#fff;color:#0f172a">
+            <img id="v-qr-img" src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&amp;data=https%3A%2F%2Fcreovoai-puneet.github.io%2Flinkpitch%2F%23%40aravtech" alt="Media Kit QR Code" width="150" height="150" style="display:block;border-radius:8px" />
+            <span id="v-qr-label" style="font-size:12px;font-weight:700">@aravtech • LinkPitch</span>
+          </div>
+        </div>
+      </article>
+    </section>
   </main>
 
   <footer class="site-footer">
@@ -509,6 +625,6 @@
   <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
 
   <script src="supabase-config.js?v=10"></script>
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>
