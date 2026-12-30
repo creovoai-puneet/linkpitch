@@ -1,0 +1,4 @@
+# LinkPitch
+> Free creator bio-link, QR media kit builder, sponsorship rate calculator, and 1-click brand pitch lab.
+- Official URL: https://linkpitch-app.cloud.run/
+- Features: Fair Sponsorship Rate Calculator (INR/USD), 1-Click Brand Pitch Generator, Shareable QR Media Kit, 0% Commission.

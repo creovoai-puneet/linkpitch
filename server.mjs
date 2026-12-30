@@ -1,3 +1,4 @@
+import { applyFirewall } from './firewall.mjs';
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -26,6 +27,7 @@ const MIME_TYPES = {
 const BLOCKED_FILES = new Set(['server.mjs', 'package.json', 'package-lock.json', '.gcloudignore', '.gitignore']);
 
 const server = http.createServer(async (req, res) => {
+  if (applyFirewall(req, res)) return;
   try {
     const reqUrl = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
     let relPath = decodeURIComponent(reqUrl.pathname).replace(/^\/+/, '');
