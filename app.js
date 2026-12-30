@@ -1287,7 +1287,8 @@
       m.format === 'video' ? 'Dedicated YouTube Video' :
       m.format === 'reel' ? 'IG Reel (30-60s)' :
       m.format === 'short' ? 'YouTube Short' : 'Story + Link Sticker';
-    const shareUrl = `https://creovoai-puneet.github.io/linkpitch/#${handle}`;
+    const baseUrl = `${location.origin}${location.pathname.replace(/index\.html$/, '')}`;
+    const shareUrl = `${baseUrl}#${handle}`;
 
     let pitch = '';
     if (channel === 'dm') {
@@ -1303,7 +1304,8 @@
   function updateViralQR() {
     const rawHandle = ($('v-handle')?.value || '@aravtech').trim().replace(/^@+/, '') || 'aravtech';
     const cleanHandle = rawHandle.replace(/[^a-zA-Z0-9._-]/g, '') || 'aravtech';
-    const shareUrl = `https://creovoai-puneet.github.io/linkpitch/#@${cleanHandle}`;
+    const baseUrl = `${location.origin}${location.pathname.replace(/index\.html$/, '')}`;
+    const shareUrl = `${baseUrl}#@${cleanHandle}`;
     if ($('v-share-url')) $('v-share-url').textContent = shareUrl;
     if ($('v-qr-label')) $('v-qr-label').textContent = `@${cleanHandle} • LinkPitch`;
     const qrImg = $('v-qr-img');

@@ -1,0 +1,14 @@
+.git/
+.github/
+.gitignore
+.env*
+android/
+play-store-assets/
+promo/
+supabase/
+README.md
+vercel.json
+node_modules/.cache/
+.cache/
+coverage/
+*.map
