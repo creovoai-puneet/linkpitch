@@ -483,11 +483,11 @@
           <div class="form-grid-2">
             <label class="field">
               <span>Your Handle</span>
-              <input id="v-handle" type="text" value="@aravtech" placeholder="@yourhandle" />
+              <input id="v-handle" type="text" value="" placeholder="@yourhandle" />
             </label>
             <label class="field">
               <span>Target Brand</span>
-              <input id="v-brand" type="text" value="Boat Lifestyle" placeholder="e.g. Boat, Mamaearth, Notion" />
+              <input id="v-brand" type="text" value="" placeholder="e.g. Boat, Mamaearth, Notion" />
             </label>
           </div>
           <label class="field" style="margin-top:10px">
@@ -516,7 +516,7 @@
             <h3>3. Shareable Media Kit Card &amp; QR Preview</h3>
             <p class="muted small">Share this scannable QR &amp; direct Media Kit URL in your Instagram bio, YouTube description, or brand emails.</p>
             <div style="margin-top:12px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;word-break:break-all" class="small">
-              <strong id="v-share-url">https://linkpitch-app.cloud.run/#@aravtech</strong>
+              <strong id="v-share-url">https://linkpitch-app.cloud.run/</strong>
             </div>
             <div class="btn-row" style="margin-top:12px">
               <button id="v-copy-link" type="button" class="btn btn-primary btn-sm">Copy Share Link</button>
@@ -524,8 +524,8 @@
             </div>
           </div>
           <div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px;border:1px solid var(--border);border-radius:14px;background:#fff;color:#0f172a">
-            <img id="v-qr-img" src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&amp;data=https%3A%2F%2Flinkpitch-app.cloud.run%2F%23%40aravtech" alt="Media Kit QR Code" width="150" height="150" style="display:block;border-radius:8px" />
-            <span id="v-qr-label" style="font-size:12px;font-weight:700">@aravtech • LinkPitch</span>
+            <img id="v-qr-img" src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&amp;data=https%3A%2F%2Flinkpitch-app.cloud.run%2F" alt="Media Kit QR Code" width="150" height="150" style="display:block;border-radius:8px" />
+            <span id="v-qr-label" style="font-size:12px;font-weight:700">LinkPitch Media Kit</span>
           </div>
         </div>
       </article>
@@ -856,7 +856,7 @@
   <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
 
   <script src="supabase-config.js?v=10"></script>
-  <script src="app.js?v=14"></script>
+  <script src="app.js?v=15"></script>
   <script src="admin.js?v=14"></script>
   <script>(function(){var p=new URLSearchParams(location.search);var q=p.get("q")||location.hash||"LinkPitch";var n=localStorage.getItem("visitor_name")||"LinkPitch Visitor";fetch("/api/track-visit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({site:"LinkPitch",visitor_name:n,search_query:String(q).slice(0,120),path:location.pathname,referrer:document.referrer||"Direct"})}).catch(function(){});})();</script>
 </body>

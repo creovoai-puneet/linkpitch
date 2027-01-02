@@ -1304,16 +1304,16 @@
 
   function generateViralPitch() {
     const m = getViralMetrics();
-    const rawHandle = ($('v-handle')?.value || '@aravtech').trim();
-    const handle = rawHandle.startsWith('@') ? rawHandle : `@${rawHandle}`;
-    const brand = ($('v-brand')?.value || 'your brand').trim();
+    const typedHandle = ($('v-handle')?.value || '').trim().replace(/^@+/, '');
+    const handle = typedHandle ? `@${typedHandle}` : '@yourhandle';
+    const brand = ($('v-brand')?.value || '').trim() || 'your brand';
     const channel = $('v-channel')?.value || 'email';
     const formatLabel =
       m.format === 'video' ? 'Dedicated YouTube Video' :
       m.format === 'reel' ? 'IG Reel (30-60s)' :
       m.format === 'short' ? 'YouTube Short' : 'Story + Link Sticker';
     const baseUrl = `${location.origin}${location.pathname.replace(/index\.html$/, '')}`;
-    const shareUrl = `${baseUrl}#${handle}`;
+    const shareUrl = typedHandle ? `${baseUrl}#@${typedHandle}` : baseUrl;
 
     let pitch = '';
     if (channel === 'dm') {
@@ -1327,12 +1327,14 @@
   }
 
   function updateViralQR() {
-    const rawHandle = ($('v-handle')?.value || '@aravtech').trim().replace(/^@+/, '') || 'aravtech';
-    const cleanHandle = rawHandle.replace(/[^a-zA-Z0-9._-]/g, '') || 'aravtech';
+    const rawHandle = ($('v-handle')?.value || '').trim().replace(/^@+/, '');
+    const cleanHandle = rawHandle.replace(/[^a-zA-Z0-9._-]/g, '');
     const baseUrl = `${location.origin}${location.pathname.replace(/index\.html$/, '')}`;
-    const shareUrl = `${baseUrl}#@${cleanHandle}`;
+    const shareUrl = cleanHandle ? `${baseUrl}#@${cleanHandle}` : baseUrl;
     if ($('v-share-url')) $('v-share-url').textContent = shareUrl;
-    if ($('v-qr-label')) $('v-qr-label').textContent = `@${cleanHandle} • LinkPitch`;
+    if ($('v-qr-label')) {
+      $('v-qr-label').textContent = cleanHandle ? `@${cleanHandle} • LinkPitch` : 'LinkPitch Media Kit';
+    }
     const qrImg = $('v-qr-img');
     if (qrImg) {
       qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(shareUrl)}`;
@@ -1381,13 +1383,16 @@
     }
   });
   if ($('v-open-kit')) $('v-open-kit').addEventListener('click', () => {
-    const rawHandle = ($('v-handle')?.value || 'aravtech').trim().replace(/^@+/, '');
+    const rawHandle = ($('v-handle')?.value || '').trim().replace(/^@+/, '');
+    if (!rawHandle) {
+      toast('Enter your @handle first to preview your Media Kit.');
+      return;
+    }
     const match = (state.creators || []).find((c) => (c.handle || '').toLowerCase() === rawHandle.toLowerCase());
     if (match) {
       openKitModal(match.handle);
-    } else if (state.creators && state.creators.length) {
-      openKitModal(state.creators[0].handle);
-      toast(`Showing sample Media Kit (@${state.creators[0].handle})`);
+    } else {
+      toast(`@${rawHandle} Media Kit not created yet — publish yours free in Create Media Kit!`);
     }
   });
 
