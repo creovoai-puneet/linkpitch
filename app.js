@@ -618,7 +618,7 @@
 
   function switchTab(tab) {
     activeTab = tab;
-    ['discover', 'builder', 'campaigns', 'pricing', 'viral'].forEach((t) => {
+    ['discover', 'builder', 'campaigns', 'pricing', 'viral', 'admin'].forEach((t) => {
       const panel = $(`panel-${t}`);
       if (panel) panel.hidden = t !== tab;
     });
@@ -630,6 +630,9 @@
     if (tab === 'campaigns') renderCampaigns();
     if (tab === 'pricing') updateCalc();
     if (tab === 'viral' && typeof updateViralLab === 'function') updateViralLab();
+    if (tab === 'admin' && window.LP_ADMIN && typeof window.LP_ADMIN.onTabOpened === 'function') {
+      window.LP_ADMIN.onTabOpened();
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -766,6 +769,11 @@
     };
     if (existingIdx >= 0) state.creators[existingIdx] = creatorObj;
     else state.creators.unshift(creatorObj);
+    fetch('/api/public/creators', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(creatorObj),
+    }).catch(() => {});
     builderPhotoFile = null;
     saveState();
     renderDiscover();
@@ -788,6 +796,11 @@
       applied: false,
     };
     state.campaigns.unshift(camp);
+    fetch('/api/public/campaigns', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(camp),
+    }).catch(() => {});
     if (CLOUD_ENABLED) {
       sbFetch('/rest/v1/campaigns', {
         method: 'POST',
@@ -923,7 +936,9 @@
 
   function recordPaymentAndSelectPlan(method, ref, amtOverride) {
     if (!Array.isArray(state.payments)) state.payments = [];
+    const currentHandle = ($('b-handle')?.value || '').trim().replace(/^@/, '').toLowerCase();
     const payment = {
+      handle: currentHandle,
       plan: activePayPlan,
       amount: typeof amtOverride === 'number' ? amtOverride : PRICING.INR[activePayPlan],
       method,
@@ -931,6 +946,11 @@
       at: new Date().toISOString(),
     };
     state.payments.push(payment);
+    fetch('/api/public/payments', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payment),
+    }).catch(() => {});
     if (CLOUD_ENABLED) {
       sbFetch('/rest/v1/payments', {
         method: 'POST',
@@ -1037,6 +1057,11 @@
       at: new Date().toISOString(),
     };
     state.bookings.push(booking);
+    fetch('/api/public/bookings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(booking),
+    }).catch(() => {});
     if (CLOUD_ENABLED) {
       sbFetch('/rest/v1/bookings', {
         method: 'POST',
@@ -1366,7 +1391,60 @@
     }
   });
 
-  // Initial render + deep link support (#@handle)
+  async function syncServerCatalog() {
+    try {
+      const res = await fetch('/api/public/catalog');
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data.ok) return;
+
+      if (data.settings) {
+        if (data.settings.proPriceInr) PRICING.INR.pro = Number(data.settings.proPriceInr);
+        if (data.settings.featuredPriceInr) PRICING.INR.featured = Number(data.settings.featuredPriceInr);
+        updateCurrencyUI();
+      }
+
+      const deletedCreators = new Set((data.deletedCreatorIds || []).map((x) => String(x).toLowerCase()));
+      const overrides = data.creatorOverrides || {};
+      const mergedCreators = [];
+      const seenHandles = new Set();
+
+      for (const c of [...(data.creators || []), ...(state.creators || [])]) {
+        const h = String(c.handle || '').toLowerCase();
+        const id = String(c.id || '').toLowerCase();
+        if (!h || deletedCreators.has(h) || deletedCreators.has(id) || seenHandles.has(h)) continue;
+        seenHandles.add(h);
+        const ov = overrides[c.id] || overrides[h] || {};
+        mergedCreators.push({ ...c, ...ov });
+      }
+      state.creators = mergedCreators;
+
+      const deletedCamps = new Set(data.deletedCampaignIds || []);
+      const mergedCamps = [];
+      const seenCampIds = new Set();
+      for (const cp of [...(data.campaigns || []), ...(state.campaigns || [])]) {
+        if (!cp.id || deletedCamps.has(cp.id) || seenCampIds.has(cp.id)) continue;
+        seenCampIds.add(cp.id);
+        mergedCamps.push(cp);
+      }
+      state.campaigns = mergedCamps;
+
+      saveState();
+      renderDiscover();
+      renderCampaigns();
+    } catch {
+      // Offline fallback to localStorage
+    }
+  }
+
+  window.LP_APP = {
+    getState: () => state,
+    switchTab,
+    openKitModal,
+    syncServerCatalog,
+  };
+
+  // Initial render + deep link support (#@handle or /admin)
   renderNiches();
   updateCurrencyUI();
   renderDiscover();
@@ -1376,7 +1454,10 @@
   renderReviews();
   updateViralLab();
   syncFromCloud();
-  if (location.hash.startsWith('#@')) {
+  syncServerCatalog();
+  if (location.pathname.replace(/\/+$/, '') === '/admin' || location.hash === '#admin') {
+    switchTab('admin');
+  } else if (location.hash.startsWith('#@')) {
     openKitModal(location.hash.slice(2));
   }
 })();

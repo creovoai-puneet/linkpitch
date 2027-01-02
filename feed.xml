@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>LinkPitch</title>
+  <subtitle>Free Creator Bio-Link, Live Media Kit &amp; Brand Sponsorship Rate Calculator (0% Commission).</subtitle>
+  <link href="https://linkpitch-app.cloud.run/feed.xml" rel="self" type="application/atom+xml" />
+  <link href="https://pubsubhubbub.appspot.com/" rel="hub" />
+  <link href="https://linkpitch-app.cloud.run/" rel="alternate" type="text/html" />
+  <id>https://linkpitch-app.cloud.run/</id>
+  <updated>2026-12-31T04:15:20.889Z</updated>
+  <author><name>Puneet</name></author>
+  <entry>
+    <title>LinkPitch — Free Creator Media Kit &amp; Sponsorship Rate Card</title>
+    <link href="https://linkpitch-app.cloud.run/" />
+    <id>https://linkpitch-app.cloud.run/</id>
+    <updated>2026-12-31T04:15:20.889Z</updated>
+    <summary>Build your live creator bio-link, Reel/YouTube media kit, and pitch brands directly with 0% commission.</summary>
+  </entry>
+</feed>

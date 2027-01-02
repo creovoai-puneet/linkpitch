@@ -1,10 +1,11 @@
-const CACHE = 'linkpitch-v10';
+const CACHE = 'linkpitch-v14';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=10',
+  './styles.css?v=14',
   './supabase-config.js?v=10',
-  './app.js?v=10',
+  './app.js?v=14',
+  './admin.js?v=14',
   './privacy.html',
   './manifest.webmanifest',
   './assets/icon-192.png',
@@ -27,11 +28,12 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Network-first for HTML/CSS/JS so updates appear immediately; cache-first for static images
+// Never cache API endpoints; network-first for HTML/CSS/JS; cache-first for static images
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/')) return;
 
   const isStaticAsset = url.pathname.includes('/assets/');
   if (isStaticAsset) {
